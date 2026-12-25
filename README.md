@@ -25,9 +25,11 @@ harvish/
 │   ├── core/            # Settings (.env), logging, and global JSON error handlers
 │   ├── db/              # SQLAlchemy engine, sessions, and database models
 │   ├── ai/              # Vendor-agnostic AIProvider interface & GeminiProvider
-│   └── api/v1/          # Versioned API endpoints (/health, /health/db, /chat)
+│   ├── knowledge/       # Document cleaning, deduplication, versioning & CRUD
+│   └── api/v1/          # Versioned API endpoints (/health, /chat, /knowledge)
+├── scripts/             # CLI helpers (e.g., local .md/.txt ingestion)
 ├── docs/                # Architecture notes and evaluation datasets
-├── tests/               # Automated unit, RAG quality, and security tests
+├── tests/               # Offline automated unit, API, and security tests
 ├── alembic.ini          # Alembic runner configuration (no secrets)
 ├── pyproject.toml       # Dependencies, Ruff linter, and Pytest config
 ├── .env.example         # Safe environment variable template
@@ -56,17 +58,15 @@ alembic upgrade head
 # Start the local development server (auto-reloads on file save)
 uvicorn app.main:app --reload
 
-# Run automated tests (offline; uses a fake AI provider so zero quota is spent)
+# Ingest a local Markdown or TXT file into your knowledge base
+python scripts/ingest_file.py path\to\bio.md --category biography --visibility PUBLIC
+
+# Run offline automated tests (uses fake AI + in-memory SQLite; zero quota spent)
 pytest
 
 # Check code quality and formatting rules
 ruff check .
 ```
-
-Once running, test the live API:
-- Health check: `http://127.0.0.1:8000/api/v1/health`
-- Database + `pgvector` check: `http://127.0.0.1:8000/api/v1/health/db`
-- Interactive Swagger docs (test `POST /api/v1/chat` directly): `http://127.0.0.1:8000/docs`
 
 ## Build Progress
 
@@ -76,4 +76,5 @@ Once running, test the live API:
 - [x] **Phase 3:** FastAPI Foundation & Health Endpoint
 - [x] **Phase 4:** Neon PostgreSQL + `pgvector` Setup & Initial Migration
 - [x] **Phase 5:** Vendor-Agnostic `AIProvider` & Gemini Integration (`POST /api/v1/chat`)
-- [ ] **Phase 6:** Knowledge Base & Document Ingestion
+- [x] **Phase 6:** Knowledge Base, Document Versioning & `.md`/`.txt` Ingestion
+- [ ] **Phase 7:** Chunking, Gemini Embeddings & `pgvector` Similarity Search
