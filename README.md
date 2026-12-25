@@ -24,7 +24,8 @@ harvish/
 │   ├── main.py          # FastAPI app factory, CORS, and middleware
 │   ├── core/            # Settings (.env), logging, and global JSON error handlers
 │   ├── db/              # SQLAlchemy engine, sessions, and database models
-│   └── api/v1/          # Versioned API endpoints (/api/v1/health, /health/db, ...)
+│   ├── ai/              # Vendor-agnostic AIProvider interface & GeminiProvider
+│   └── api/v1/          # Versioned API endpoints (/health, /health/db, /chat)
 ├── docs/                # Architecture notes and evaluation datasets
 ├── tests/               # Automated unit, RAG quality, and security tests
 ├── alembic.ini          # Alembic runner configuration (no secrets)
@@ -42,7 +43,7 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -e ".[dev]"
 copy .env.example .env
-# Add your real Neon DATABASE_URL to .env, then run migrations:
+# Add your Neon DATABASE_URL and Google AI Studio GEMINI_API_KEY to .env, then run:
 alembic upgrade head
 ```
 
@@ -55,17 +56,17 @@ alembic upgrade head
 # Start the local development server (auto-reloads on file save)
 uvicorn app.main:app --reload
 
-# Run automated tests
+# Run automated tests (offline; uses a fake AI provider so zero quota is spent)
 pytest
 
 # Check code quality and formatting rules
 ruff check .
 ```
 
-Once running, check the live API:
+Once running, test the live API:
 - Health check: `http://127.0.0.1:8000/api/v1/health`
 - Database + `pgvector` check: `http://127.0.0.1:8000/api/v1/health/db`
-- Interactive API docs (dev only): `http://127.0.0.1:8000/docs`
+- Interactive Swagger docs (test `POST /api/v1/chat` directly): `http://127.0.0.1:8000/docs`
 
 ## Build Progress
 
@@ -74,4 +75,5 @@ Once running, check the live API:
 - [x] **Phase 2:** Repository Setup, Virtual Environment & Security Baseline
 - [x] **Phase 3:** FastAPI Foundation & Health Endpoint
 - [x] **Phase 4:** Neon PostgreSQL + `pgvector` Setup & Initial Migration
-- [ ] **Phase 5:** Gemini `AIProvider` Integration
+- [x] **Phase 5:** Vendor-Agnostic `AIProvider` & Gemini Integration (`POST /api/v1/chat`)
+- [ ] **Phase 6:** Knowledge Base & Document Ingestion

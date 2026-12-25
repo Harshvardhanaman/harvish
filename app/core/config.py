@@ -11,8 +11,10 @@ class Settings(BaseSettings):
     app_debug: bool = True
     allowed_origins: str = "http://localhost:8000,http://127.0.0.1:8000"
     database_url: str = ""
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-helium"
 
-    # Ignore keys meant for later phases (Gemini, OAuth) so startup stays clean.
+    # Ignore keys meant for later phases (OAuth, Drive) so startup stays clean.
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     @property
