@@ -1,0 +1,41 @@
+import logging
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.api.v1.router import api_router
+from app.core.config import get_settings
+from app.core.errors import register_error_handlers
+from app.core.logging import setup_logging
+
+
+def create_app() -> FastAPI:
+    """Build and configure the FastAPI application."""
+    settings = get_settings()
+    setup_logging(debug=settings.app_debug)
+
+    app = FastAPI(
+        title=settings.app_name,
+        version="0.1.0",
+        # Hide interactive Swagger docs in production to reduce attack surface.
+        docs_url="/docs" if settings.app_debug else None,
+        redoc_url=None,
+    )
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PUT", "DELETE"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
+
+    register_error_handlers(app)
+    app.include_router(api_router)
+
+    logger = logging.getLogger("harvish")
+    logger.info("%s API ready (%s)", settings.app_name, settings.app_env)
+    return app
+
+
+app = create_app()

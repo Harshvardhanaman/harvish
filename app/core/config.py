@@ -1,0 +1,25 @@
+from functools import lru_cache
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """App settings loaded from environment variables and .env."""
+
+    app_name: str = "Harvish"
+    app_env: str = "development"
+    app_debug: bool = True
+    allowed_origins: str = "http://localhost:8000,http://127.0.0.1:8000"
+
+    # Ignore keys meant for later phases (DB, Gemini, OAuth) so startup stays clean.
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    @property
+    def cors_origins(self) -> list[str]:
+        return [origin.strip() for origin in self.allowed_origins.split(",") if origin.strip()]
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """Cache settings so .env is only read once."""
+    return Settings()
