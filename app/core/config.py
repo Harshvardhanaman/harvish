@@ -10,13 +10,24 @@ class Settings(BaseSettings):
     app_env: str = "development"
     app_debug: bool = True
     allowed_origins: str = "http://localhost:8000,http://127.0.0.1:8000"
+    database_url: str = ""
 
-    # Ignore keys meant for later phases (DB, Gemini, OAuth) so startup stays clean.
+    # Ignore keys meant for later phases (Gemini, OAuth) so startup stays clean.
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     @property
     def cors_origins(self) -> list[str]:
         return [origin.strip() for origin in self.allowed_origins.split(",") if origin.strip()]
+
+    @property
+    def sqlalchemy_database_url(self) -> str:
+        """Convert Neon's postgres/postgresql URL to use the modern psycopg v3 driver."""
+        url = self.database_url.strip()
+        if url.startswith("postgres://"):
+            return url.replace("postgres://", "postgresql+psycopg://", 1)
+        if url.startswith("postgresql://"):
+            return url.replace("postgresql://", "postgresql+psycopg://", 1)
+        return url
 
 
 @lru_cache
