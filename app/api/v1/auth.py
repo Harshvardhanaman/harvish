@@ -27,6 +27,7 @@ from app.db.models import InviteCode, UserRole
 from app.db.session import get_db
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+OAUTH_NEXT_COOKIE_NAME = "harvish_oauth_next"
 
 
 class AuthMeResponse(BaseModel):
@@ -80,6 +81,16 @@ def _to_invite_summary(invite: InviteCode) -> InviteSummary:
     )
 
 
+def _safe_next_url(value: str | None) -> str | None:
+    """Allow only local relative paths (blocks open redirects like //evil.com)."""
+    if not value:
+        return None
+    cleaned = value.strip()
+    if cleaned.startswith("/") and not cleaned.startswith("//") and "\\" not in cleaned:
+        return cleaned
+    return None
+
+
 def _set_session_cookie(response: Response, raw_token: str, ttl_hours: int) -> None:
     settings = get_settings()
     response.set_cookie(
@@ -105,7 +116,10 @@ def get_me(auth: AuthContext = Depends(get_current_auth)) -> AuthMeResponse:
 
 
 @router.get("/google/login")
-def google_login(oauth_client: OAuthClient = Depends(get_oauth_client)) -> RedirectResponse:
+def google_login(
+    next: str | None = None,
+    oauth_client: OAuthClient = Depends(get_oauth_client),
+) -> RedirectResponse:
     """Start Owner Google Sign-In with a short-lived HttpOnly CSRF state cookie."""
     settings = get_settings()
     state = generate_token()
@@ -120,10 +134,23 @@ def google_login(oauth_client: OAuthClient = Depends(get_oauth_client)) -> Redir
         secure=not settings.app_debug,
         path="/",
     )
+    safe_next = _safe_next_url(next)
+    if safe_next:
+        response.set_cookie(
+            key=OAUTH_NEXT_COOKIE_NAME,
+            value=safe_next,
+            max_age=600,
+            httponly=True,
+            samesite="lax",
+            secure=not settings.app_debug,
+            path="/",
+        )
+    else:
+        response.delete_cookie(key=OAUTH_NEXT_COOKIE_NAME, path="/")
     return response
 
 
-@router.get("/google/callback", response_model=AuthStatusResponse)
+@router.get("/google/callback", response_model=None)
 def google_callback(
     request: Request,
     response: Response,
@@ -131,10 +158,12 @@ def google_callback(
     state: str | None = None,
     db: Session = Depends(get_db),
     oauth_client: OAuthClient = Depends(get_oauth_client),
-) -> AuthStatusResponse:
+) -> AuthStatusResponse | RedirectResponse:
     """Complete Google Sign-In, verify OWNER_EMAIL, and issue an OWNER session."""
     saved_state = request.cookies.get(OAUTH_STATE_COOKIE_NAME, "")
+    next_url = _safe_next_url(request.cookies.get(OAUTH_NEXT_COOKIE_NAME))
     response.delete_cookie(key=OAUTH_STATE_COOKIE_NAME, path="/")
+    response.delete_cookie(key=OAUTH_NEXT_COOKIE_NAME, path="/")
 
     if not code or not state or not saved_state or not hmac.compare_digest(saved_state, state):
         raise AppError("INVALID_OAUTH_STATE", "Invalid or expired sign-in state.", status_code=400)
@@ -156,6 +185,14 @@ def google_callback(
         secret_key=secret_key,
         ttl_hours=settings.session_ttl_hours,
     )
+
+    if next_url:
+        redirect = RedirectResponse(url=next_url, status_code=302)
+        redirect.delete_cookie(key=OAUTH_STATE_COOKIE_NAME, path="/")
+        redirect.delete_cookie(key=OAUTH_NEXT_COOKIE_NAME, path="/")
+        _set_session_cookie(redirect, raw_token, settings.session_ttl_hours)
+        return redirect
+
     _set_session_cookie(response, raw_token, settings.session_ttl_hours)
     return AuthStatusResponse(status="authenticated", role=session.role, subject=session.subject)
 

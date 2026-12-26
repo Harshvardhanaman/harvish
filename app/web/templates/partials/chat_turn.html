@@ -1,0 +1,66 @@
+<input
+  type="hidden"
+  id="conversation-id-input"
+  name="conversation_id"
+  value="{{ conversation_id }}"
+  hx-swap-oob="true"
+/>
+
+<div class="space-y-4 animate-clay-in">
+  {% if user_message %}
+  <div class="flex justify-end">
+    <div class="clay-bubble-user max-w-[85%] rounded-[24px] rounded-br-md px-5 py-3.5 text-sm leading-relaxed text-white sm:max-w-[75%]">
+      <div class="whitespace-pre-wrap break-words">{{ user_message }}</div>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if error_message %}
+  <div class="flex justify-start">
+    <div class="clay-card-warn max-w-[90%] rounded-[24px] rounded-bl-md px-5 py-3.5 text-sm text-rose-900">
+      <p class="font-semibold">Couldn't complete that request</p>
+      <p class="mt-1 text-rose-800">{{ error_message }}</p>
+    </div>
+  </div>
+  {% else %}
+  <div class="flex items-start gap-3">
+    <div class="clay-orb mt-1 hidden h-9 w-9 shrink-0 items-center justify-center rounded-2xl text-xs font-extrabold text-white sm:flex">
+      H
+    </div>
+    <div class="clay-bubble-bot max-w-[92%] flex-1 rounded-[24px] rounded-bl-md px-5 py-4 sm:max-w-[84%]">
+      <div class="mb-2.5 flex flex-wrap items-center gap-2">
+        <span class="text-xs font-bold tracking-tight text-slate-900">Harvish</span>
+        {% if grounded %}
+        <span class="clay-badge-emerald rounded-full px-2.5 py-0.5 text-[11px] font-semibold">
+          Grounded
+        </span>
+        {% else %}
+        <span class="clay-badge-amber rounded-full px-2.5 py-0.5 text-[11px] font-semibold">
+          Knowledge Gap Logged
+        </span>
+        {% endif %}
+        <span class="clay-badge-slate rounded-full px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase">
+          {{ mode }} · {{ prompt_version }}
+        </span>
+      </div>
+
+      <div class="whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-700">{{ reply }}</div>
+
+      {% if sources %}
+      <div class="mt-4 border-t border-slate-200/70 pt-3">
+        <p class="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+          Verified Sources
+        </p>
+        <div class="flex flex-wrap gap-2">
+          {% for src in sources %}
+          <span class="clay-source-pill rounded-xl px-2.5 py-1 text-[11px] font-medium text-indigo-900">
+            {{ src.label }}
+          </span>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>

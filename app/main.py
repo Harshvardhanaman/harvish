@@ -7,6 +7,7 @@ from app.api.v1.router import api_router
 from app.core.config import get_settings
 from app.core.errors import register_error_handlers
 from app.core.logging import setup_logging
+from app.web.routes import mount_web_ui
 
 
 def create_app() -> FastAPI:
@@ -32,6 +33,7 @@ def create_app() -> FastAPI:
 
     register_error_handlers(app)
     app.include_router(api_router)
+    mount_web_ui(app)
 
     logger = logging.getLogger("harvish")
     logger.info("%s API ready (%s)", settings.app_name, settings.app_env)
