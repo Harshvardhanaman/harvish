@@ -8,7 +8,10 @@ from sqlalchemy.pool import StaticPool
 
 from app.ai.base import AIProvider
 from app.ai.factory import get_ai_provider
+from app.auth.dependencies import AuthContext, require_owner
+from app.auth.permissions import allowed_visibilities_for
 from app.db.base import Base
+from app.db.models import UserRole
 from app.db.session import get_db
 from app.main import app
 from app.rag.chunker import chunk_text
@@ -65,6 +68,11 @@ def isolated_rag_env() -> Generator[None, None, None]:
 
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides[get_ai_provider] = lambda: KeywordEmbedProvider()
+    app.dependency_overrides[require_owner] = lambda: AuthContext(
+        role=UserRole.OWNER,
+        subject="owner@test.local",
+        allowed_visibilities=allowed_visibilities_for(UserRole.OWNER),
+    )
     yield
     app.dependency_overrides.clear()
     Base.metadata.drop_all(engine)

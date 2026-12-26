@@ -22,8 +22,13 @@ class Settings(BaseSettings):
     harvish_drive_credentials_path: str = "credentials.json"
     # Optional inline JSON string used on cloud hosts where no key file sits on disk.
     harvish_drive_credentials_json: str = ""
+    secret_key: str = ""
+    owner_email: str = ""
+    google_oauth_client_id: str = ""
+    google_oauth_client_secret: str = ""
+    google_oauth_redirect_uri: str = "http://127.0.0.1:8000/api/v1/auth/google/callback"
+    session_ttl_hours: int = 168
 
-    # Ignore keys meant for later phases (OAuth, sessions) so startup stays clean.
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     @property

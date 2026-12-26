@@ -8,9 +8,11 @@ from sqlalchemy.pool import StaticPool
 
 from app.ai.base import AIProvider
 from app.ai.factory import get_ai_provider
+from app.auth.dependencies import AuthContext, require_owner
+from app.auth.permissions import allowed_visibilities_for
 from app.core.errors import AppError
 from app.db.base import Base
-from app.db.models import KnowledgeCategory, Visibility
+from app.db.models import KnowledgeCategory, UserRole, Visibility
 from app.db.session import get_db
 from app.ingestion.drive_client import (
     FOLDER_MIME,
@@ -78,6 +80,11 @@ def isolated_db() -> Generator[Session, None, None]:
             db.close()
 
     app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[require_owner] = lambda: AuthContext(
+        role=UserRole.OWNER,
+        subject="owner@test.local",
+        allowed_visibilities=allowed_visibilities_for(UserRole.OWNER),
+    )
     db = TestingSession()
     try:
         yield db
@@ -141,17 +148,14 @@ def test_drive_sync_creates_skips_unchanged_and_updates(isolated_db: Session) ->
     fake_drive = FakeDriveClient(tree, contents)
     provider = SimpleEmbedProvider()
 
-    # First sync: creates both supported docs, indexes them, and skips avatar.png.
     first = sync_drive_folder(isolated_db, fake_drive, provider, "root_folder")
     assert (first.scanned, first.created, first.skipped, first.errors) == (3, 2, 1, 0)
     assert len(fake_drive.downloads) == 2
 
-    # Second sync with same modified_time: fast-path skips downloads completely.
     second = sync_drive_folder(isolated_db, fake_drive, provider, "root_folder")
     assert (second.unchanged, second.created, second.updated) == (2, 0, 0)
     assert len(fake_drive.downloads) == 2
 
-    # Updating modified_time and text triggers a re-download and version bump.
     tree["bio_dir"][0] = DriveItem(
         "file_pdf", "harshvardhan_resume.pdf", PDF_MIME, "2026-12-26T11:00:00Z", 520
     )

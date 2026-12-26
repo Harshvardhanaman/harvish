@@ -4,8 +4,8 @@ from sqlalchemy.orm import Session
 
 from app.ai.base import AIProvider
 from app.ai.factory import get_ai_provider
+from app.auth.dependencies import AuthContext, get_current_auth
 from app.core.config import get_settings
-from app.db.models import Visibility
 from app.db.session import get_db
 from app.rag.pipeline import answer_question
 
@@ -38,6 +38,7 @@ class ChatResponse(BaseModel):
     reply: str
     sources: list[SourceItem]
     grounded: bool
+    role: str
     provider: str
     model: str
     prompt_version: str
@@ -46,17 +47,18 @@ class ChatResponse(BaseModel):
 @router.post("/chat", response_model=ChatResponse)
 def chat(
     payload: ChatRequest,
+    auth: AuthContext = Depends(get_current_auth),
     db: Session = Depends(get_db),
     provider: AIProvider = Depends(get_ai_provider),
 ) -> ChatResponse:
-    """Answer questions using permission-filtered RAG and Harvish's versioned persona."""
+    """Answer questions using role-filtered SQL RAG and Harvish's versioned persona."""
     settings = get_settings()
     result = answer_question(
         db=db,
         provider=provider,
         question=payload.message,
-        # Locked strictly to PUBLIC until Phase 11/12 adds authenticated roles.
-        allowed_visibilities=[Visibility.PUBLIC],
+        # Enforced inside PostgreSQL BEFORE any chunk ever reaches the LLM.
+        allowed_visibilities=auth.allowed_visibilities,
         top_k=settings.rag_top_k,
         min_similarity=settings.rag_min_similarity,
         prompt_version=settings.harvish_prompt_version,
@@ -65,6 +67,7 @@ def chat(
         reply=result.reply,
         sources=[SourceItem(**src.__dict__) for src in result.sources],
         grounded=result.grounded,
+        role=auth.role.value,
         provider=result.provider,
         model=result.model,
         prompt_version=result.prompt_version,

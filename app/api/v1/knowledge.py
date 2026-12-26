@@ -6,8 +6,8 @@ from sqlalchemy.orm import Session
 
 from app.ai.base import AIProvider
 from app.ai.factory import get_ai_provider
+from app.auth.dependencies import require_owner
 from app.core.config import get_settings
-from app.core.errors import AppError
 from app.db.models import KnowledgeCategory, Visibility
 from app.db.session import get_db
 from app.ingestion.drive_client import DriveClient, get_drive_client
@@ -22,21 +22,11 @@ from app.knowledge.schemas import (
 from app.rag.indexer import index_document
 from app.rag.search import search_chunks
 
-
-def require_dev_admin() -> None:
-    """Fail-closed guard for knowledge management until Phase 11 adds Owner OAuth."""
-    if not get_settings().app_debug:
-        raise AppError(
-            "ADMIN_AUTH_REQUIRED",
-            "Knowledge management is disabled in production until auth is configured.",
-            status_code=403,
-        )
-
-
 router = APIRouter(
     prefix="/knowledge",
     tags=["knowledge"],
-    dependencies=[Depends(require_dev_admin)],
+    # Locked strictly to verified OWNER sessions in both dev and production.
+    dependencies=[Depends(require_owner)],
 )
 
 

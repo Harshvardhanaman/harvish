@@ -13,6 +13,7 @@ Harvish answers questions about Harshvardhan's background, skills, projects, thi
 - **Database & Vector Search:** Neon PostgreSQL + `pgvector` (SQLAlchemy 2 + Alembic)
 - **RAG Pipeline:** Custom Python chunking, Gemini embeddings (`gemini-embedding-001`, 768d), SQL permission filtering, source citations & honest unknown fallback
 - **Persona Engine:** Version-controlled system prompts (`app/persona/prompts/v1.txt`) with strict grounding and prompt-injection defense
+- **Auth & Privacy:** Google Sign-In (`openid email profile` only) for `OWNER`, HMAC-hashed invite codes for `FRIEND`, revocable `HttpOnly` DB sessions, and SQL-enforced `PUBLIC / FRIENDS / PRIVATE / SECRET` boundaries
 - **AI Provider:** Modular `AIProvider` interface starting with Gemini API (`google-genai`)
 - **Knowledge Source:** Read-only Service Account sync pinned strictly to `Harvish/` on Google Drive (`.pdf`, Google Docs, `.md`, `.txt`)
 
@@ -24,16 +25,17 @@ harvish/
 ├── app/
 │   ├── main.py          # FastAPI app factory, CORS, and middleware
 │   ├── core/            # Settings (.env), logging, and global JSON error handlers
-│   ├── db/              # SQLAlchemy engine, sessions, documents & pgvector chunks
+│   ├── db/              # SQLAlchemy models (documents, chunks, sessions, invites)
+│   ├── auth/            # Google OAuth, Friend invite codes, sessions & privacy guards
 │   ├── ai/              # Vendor-agnostic AIProvider interface & GeminiProvider
 │   ├── knowledge/       # Document cleaning (TXT/MD/PDF), deduplication & CRUD
 │   ├── ingestion/       # Scoped read-only Google Drive API v3 client & folder sync
 │   ├── persona/         # Versioned Harvish prompts & path-safe prompt loader
 │   ├── rag/             # Chunker, embedding indexer, vector search & grounded RAG pipeline
-│   └── api/v1/          # Versioned API endpoints (/health, /chat, /knowledge)
+│   └── api/v1/          # Versioned API endpoints (/health, /auth, /chat, /knowledge)
 ├── scripts/             # CLI helpers (Drive sync, local file ingest, RAG evaluator)
 ├── docs/                # Architecture notes and RAG evaluation dataset
-├── tests/               # Offline automated unit, Drive sync, persona & RAG tests
+├── tests/               # Offline automated tests (auth, 4-tier privacy, Drive, RAG)
 ├── alembic.ini          # Alembic runner configuration (no secrets)
 ├── pyproject.toml       # Dependencies, Ruff linter, and Pytest config
 ├── .env.example         # Safe environment variable template
@@ -49,8 +51,9 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -e ".[dev]"
 copy .env.example .env
-# Add DATABASE_URL, GEMINI_API_KEY, HARVISH_DRIVE_FOLDER_ID to .env
-# Place your read-only Service Account key at credentials.json (git-ignored)
+# Fill in DATABASE_URL, GEMINI_API_KEY, HARVISH_DRIVE_FOLDER_ID,
+# SECRET_KEY, OWNER_EMAIL, and Google OAuth credentials in .env.
+# Place your read-only Service Account key at credentials.json (git-ignored).
 alembic upgrade head
 ```
 
@@ -69,7 +72,7 @@ uvicorn app.main:app --reload
 # Run RAG retrieval quality evaluation against live Neon + Gemini
 python scripts/eval_rag.py --with-llm
 
-# Run offline automated tests (uses fake AI, fake Drive & SQLite; zero quota spent)
+# Run offline automated tests (uses fake AI, fake Drive, fake OAuth & SQLite)
 pytest
 
 # Check code quality and formatting rules
@@ -89,4 +92,5 @@ ruff check .
 - [x] **Phase 8:** Full RAG Pipeline, Source Citations & Retrieval Evaluation
 - [x] **Phase 9:** Versioned Harvish Persona & Anti-Hallucination Rules
 - [x] **Phase 10:** Scoped Google Drive Integration (`Harvish/` Folder + PDF Extraction)
-- [ ] **Phase 11:** Authentication & Role-Based Access (Owner Login + Friend Invite Codes)
+- [x] **Phase 11 & 12:** Google Owner Auth, Friend Invite Codes & 4-Tier SQL Privacy
+- [ ] **Phase 13:** Controlled Long-Term Memory & Conversation Logging

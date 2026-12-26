@@ -7,8 +7,11 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from app.auth.dependencies import AuthContext, require_owner
+from app.auth.permissions import allowed_visibilities_for
 from app.core.errors import AppError
 from app.db.base import Base
+from app.db.models import UserRole
 from app.db.session import get_db
 from app.knowledge.text import extract_text_from_file
 from app.main import app
@@ -35,6 +38,11 @@ def test_db() -> Generator[None, None, None]:
             db.close()
 
     app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[require_owner] = lambda: AuthContext(
+        role=UserRole.OWNER,
+        subject="owner@test.local",
+        allowed_visibilities=allowed_visibilities_for(UserRole.OWNER),
+    )
     yield
     app.dependency_overrides.clear()
     Base.metadata.drop_all(engine)

@@ -8,7 +8,10 @@ from sqlalchemy.pool import StaticPool
 
 from app.ai.base import AIProvider
 from app.ai.factory import get_ai_provider
+from app.auth.dependencies import AuthContext, require_owner
+from app.auth.permissions import allowed_visibilities_for
 from app.db.base import Base
+from app.db.models import UserRole
 from app.db.session import get_db
 from app.main import app
 from app.rag.pipeline import UNKNOWN_REPLY
@@ -70,6 +73,12 @@ def fake_provider() -> Generator[RecordingAIProvider, None, None]:
     provider = RecordingAIProvider()
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides[get_ai_provider] = lambda: provider
+    # Allow test seeding via /knowledge while keeping /chat unauthenticated (PUBLIC).
+    app.dependency_overrides[require_owner] = lambda: AuthContext(
+        role=UserRole.OWNER,
+        subject="owner@test.local",
+        allowed_visibilities=allowed_visibilities_for(UserRole.OWNER),
+    )
     yield provider
     app.dependency_overrides.clear()
     Base.metadata.drop_all(engine)
@@ -103,6 +112,7 @@ def test_chat_answers_from_public_rag_with_citations(fake_provider: RecordingAIP
     assert response.status_code == 200
     body = response.json()
     assert body["grounded"] is True
+    assert body["role"] == "PUBLIC"
     assert body["prompt_version"] == "v1"
     assert body["reply"] == "Harshvardhan uses Python and FastAPI."
     assert body["sources"] == [
@@ -134,6 +144,7 @@ def test_chat_returns_unknown_fallback_and_blocks_private_docs(
     assert response.status_code == 200
     body = response.json()
     assert body["grounded"] is False
+    assert body["role"] == "PUBLIC"
     assert body["prompt_version"] == "v1"
     assert body["reply"] == UNKNOWN_REPLY
     assert body["sources"] == []

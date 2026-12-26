@@ -1,11 +1,14 @@
 import uuid
+from datetime import datetime
 from enum import StrEnum
 from typing import Any
 
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     JSON,
+    Boolean,
     CheckConstraint,
+    DateTime,
     ForeignKey,
     Integer,
     String,
@@ -28,6 +31,14 @@ class Visibility(StrEnum):
     FRIENDS = "FRIENDS"
     PRIVATE = "PRIVATE"
     SECRET = "SECRET"
+
+
+class UserRole(StrEnum):
+    """Caller access roles mapped directly to allowed document visibility tiers."""
+
+    PUBLIC = "PUBLIC"
+    FRIEND = "FRIEND"
+    OWNER = "OWNER"
 
 
 class KnowledgeCategory(StrEnum):
@@ -117,3 +128,43 @@ class DocumentChunk(TimestampMixin, Base):
     )
 
     document: Mapped[Document] = relationship(back_populates="chunks")
+
+
+class InviteCode(TimestampMixin, Base):
+    """Owner-generated access code (stored hashed) granting FRIEND role access."""
+
+    __tablename__ = "invite_codes"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    label: Mapped[str] = mapped_column(String(100), nullable=False)
+    code_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
+    max_uses: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    uses_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    is_revoked: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default=text("false"),
+    )
+
+
+class UserSession(TimestampMixin, Base):
+    """Revocable server-side session for authenticated OWNER or FRIEND callers."""
+
+    __tablename__ = "user_sessions"
+    __table_args__ = (
+        CheckConstraint("role IN ('FRIEND', 'OWNER')", name="ck_user_sessions_role"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
+    role: Mapped[str] = mapped_column(String(16), nullable=False, index=True)
+    subject: Mapped[str] = mapped_column(String(255), nullable=False)
+    invite_code_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid,
+        ForeignKey("invite_codes.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
