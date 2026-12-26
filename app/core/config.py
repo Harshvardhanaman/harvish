@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     embedding_dimensions: int = 768
     rag_top_k: int = 4
     rag_min_similarity: float = 0.68
+    harvish_prompt_version: str = "v1"
 
     # Ignore keys meant for later phases (OAuth, Drive) so startup stays clean.
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")

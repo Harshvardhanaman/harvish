@@ -40,6 +40,7 @@ class ChatResponse(BaseModel):
     grounded: bool
     provider: str
     model: str
+    prompt_version: str
 
 
 @router.post("/chat", response_model=ChatResponse)
@@ -48,7 +49,7 @@ def chat(
     db: Session = Depends(get_db),
     provider: AIProvider = Depends(get_ai_provider),
 ) -> ChatResponse:
-    """Answer questions using permission-filtered RAG over PUBLIC knowledge."""
+    """Answer questions using permission-filtered RAG and Harvish's versioned persona."""
     settings = get_settings()
     result = answer_question(
         db=db,
@@ -58,6 +59,7 @@ def chat(
         allowed_visibilities=[Visibility.PUBLIC],
         top_k=settings.rag_top_k,
         min_similarity=settings.rag_min_similarity,
+        prompt_version=settings.harvish_prompt_version,
     )
     return ChatResponse(
         reply=result.reply,
@@ -65,4 +67,5 @@ def chat(
         grounded=result.grounded,
         provider=result.provider,
         model=result.model,
+        prompt_version=result.prompt_version,
     )

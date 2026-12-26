@@ -12,6 +12,7 @@ Harvish answers questions about Harshvardhan's background, skills, projects, thi
 - **Frontend:** Jinja2 + HTMX + Tailwind CSS + Claymorphism UI + SSE streaming
 - **Database & Vector Search:** Neon PostgreSQL + `pgvector` (SQLAlchemy 2 + Alembic)
 - **RAG Pipeline:** Custom Python chunking, Gemini embeddings (`gemini-embedding-001`, 768d), SQL permission filtering, source citations & honest unknown fallback
+- **Persona Engine:** Version-controlled system prompts (`app/persona/prompts/v1.txt`) with strict grounding and prompt-injection defense
 - **AI Provider:** Modular `AIProvider` interface starting with Gemini API (`google-genai`)
 - **Knowledge Source:** Scoped Google Drive (`Harvish/` folder only)
 
@@ -26,11 +27,12 @@ harvish/
 │   ├── db/              # SQLAlchemy engine, sessions, documents & pgvector chunks
 │   ├── ai/              # Vendor-agnostic AIProvider interface & GeminiProvider
 │   ├── knowledge/       # Document cleaning, deduplication, versioning & CRUD
+│   ├── persona/         # Versioned Harvish prompts & path-safe prompt loader
 │   ├── rag/             # Chunker, embedding indexer, vector search & grounded RAG pipeline
 │   └── api/v1/          # Versioned API endpoints (/health, /chat, /knowledge)
 ├── scripts/             # CLI helpers (local ingestion + RAG retrieval evaluator)
 ├── docs/                # Architecture notes and RAG evaluation dataset
-├── tests/               # Offline automated unit, RAG privacy, and citation tests
+├── tests/               # Offline automated unit, persona, RAG privacy & citation tests
 ├── alembic.ini          # Alembic runner configuration (no secrets)
 ├── pyproject.toml       # Dependencies, Ruff linter, and Pytest config
 ├── .env.example         # Safe environment variable template
@@ -83,4 +85,5 @@ ruff check .
 - [x] **Phase 6:** Knowledge Base, Document Versioning & `.md`/`.txt` Ingestion
 - [x] **Phase 7:** Chunking, Gemini Embeddings & `pgvector` Similarity Search
 - [x] **Phase 8:** Full RAG Pipeline, Source Citations & Retrieval Evaluation
-- [ ] **Phase 9:** Versioned Harvish Persona & Anti-Hallucination Rules
+- [x] **Phase 9:** Versioned Harvish Persona & Anti-Hallucination Rules
+- [ ] **Phase 10:** Scoped Google Drive Integration (`Harvish/` Folder Only)

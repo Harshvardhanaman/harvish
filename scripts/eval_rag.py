@@ -67,8 +67,12 @@ def main() -> None:
                     allowed_visibilities=[Visibility.PUBLIC],
                     top_k=settings.rag_top_k,
                     min_similarity=settings.rag_min_similarity,
+                    prompt_version=settings.harvish_prompt_version,
                 )
-                print(f"       grounded={result.grounded} | reply={result.reply[:140]}")
+                print(
+                    f"       prompt={result.prompt_version} | grounded={result.grounded} "
+                    f"| reply={result.reply[:140]}"
+                )
 
     print(f"\nEvaluation summary: {passed}/{len(cases)} cases passed.")
 

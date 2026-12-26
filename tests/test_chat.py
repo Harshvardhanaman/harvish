@@ -103,6 +103,7 @@ def test_chat_answers_from_public_rag_with_citations(fake_provider: RecordingAIP
     assert response.status_code == 200
     body = response.json()
     assert body["grounded"] is True
+    assert body["prompt_version"] == "v1"
     assert body["reply"] == "Harshvardhan uses Python and FastAPI."
     assert body["sources"] == [
         {
@@ -115,6 +116,7 @@ def test_chat_answers_from_public_rag_with_citations(fake_provider: RecordingAIP
     sent_prompt, sent_system = fake_provider.generate_calls[0]
     assert "<retrieved_context>" in sent_prompt
     assert sent_system is not None
+    assert "Harshvardhan Aman is your creator and owner" in sent_system
 
 
 def test_chat_returns_unknown_fallback_and_blocks_private_docs(
@@ -132,6 +134,7 @@ def test_chat_returns_unknown_fallback_and_blocks_private_docs(
     assert response.status_code == 200
     body = response.json()
     assert body["grounded"] is False
+    assert body["prompt_version"] == "v1"
     assert body["reply"] == UNKNOWN_REPLY
     assert body["sources"] == []
     # No LLM call should be spent when zero authorized chunks match.
