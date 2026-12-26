@@ -11,7 +11,7 @@ Harvish answers questions about Harshvardhan's background, skills, projects, thi
 - **Backend:** Python 3.15 + FastAPI + Uvicorn + Pydantic v2
 - **Frontend:** Jinja2 + HTMX + Tailwind CSS + Claymorphism UI + SSE streaming
 - **Database & Vector Search:** Neon PostgreSQL + `pgvector` (SQLAlchemy 2 + Alembic)
-- **RAG Pipeline:** Custom Python chunking, Gemini embeddings (`gemini-embedding-001`, 768d), and permission-filtered vector search
+- **RAG Pipeline:** Custom Python chunking, Gemini embeddings (`gemini-embedding-001`, 768d), SQL permission filtering, source citations & honest unknown fallback
 - **AI Provider:** Modular `AIProvider` interface starting with Gemini API (`google-genai`)
 - **Knowledge Source:** Scoped Google Drive (`Harvish/` folder only)
 
@@ -26,11 +26,11 @@ harvish/
 │   ├── db/              # SQLAlchemy engine, sessions, documents & pgvector chunks
 │   ├── ai/              # Vendor-agnostic AIProvider interface & GeminiProvider
 │   ├── knowledge/       # Document cleaning, deduplication, versioning & CRUD
-│   ├── rag/             # Paragraph chunker, embedding indexer & SQL-filtered search
+│   ├── rag/             # Chunker, embedding indexer, vector search & grounded RAG pipeline
 │   └── api/v1/          # Versioned API endpoints (/health, /chat, /knowledge)
-├── scripts/             # CLI helpers (local .md/.txt ingestion & indexing)
-├── docs/                # Architecture notes and evaluation datasets
-├── tests/               # Offline automated unit, RAG privacy, and API tests
+├── scripts/             # CLI helpers (local ingestion + RAG retrieval evaluator)
+├── docs/                # Architecture notes and RAG evaluation dataset
+├── tests/               # Offline automated unit, RAG privacy, and citation tests
 ├── alembic.ini          # Alembic runner configuration (no secrets)
 ├── pyproject.toml       # Dependencies, Ruff linter, and Pytest config
 ├── .env.example         # Safe environment variable template
@@ -62,6 +62,9 @@ uvicorn app.main:app --reload
 # Ingest and index a local Markdown or TXT file into pgvector
 python scripts/ingest_file.py path\to\bio.md --category biography --visibility PUBLIC --index
 
+# Run RAG retrieval quality evaluation against live Neon + Gemini
+python scripts/eval_rag.py --with-llm
+
 # Run offline automated tests (uses fake AI + in-memory SQLite; zero quota spent)
 pytest
 
@@ -79,4 +82,5 @@ ruff check .
 - [x] **Phase 5:** Vendor-Agnostic `AIProvider` & Gemini Integration (`POST /api/v1/chat`)
 - [x] **Phase 6:** Knowledge Base, Document Versioning & `.md`/`.txt` Ingestion
 - [x] **Phase 7:** Chunking, Gemini Embeddings & `pgvector` Similarity Search
-- [ ] **Phase 8:** Full RAG Pipeline, Source Citations & Retrieval Evaluation
+- [x] **Phase 8:** Full RAG Pipeline, Source Citations & Retrieval Evaluation
+- [ ] **Phase 9:** Versioned Harvish Persona & Anti-Hallucination Rules

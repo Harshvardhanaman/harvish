@@ -1,0 +1,17 @@
+[
+  {
+    "question": "What database and vector extension does Harvish use?",
+    "expected_source_title": "Harvish Overview",
+    "should_answer": true
+  },
+  {
+    "question": "Who created Harvish and what is its core purpose?",
+    "expected_source_title": "Harvish Overview",
+    "should_answer": true
+  },
+  {
+    "question": "What is Harshvardhan Aman's bank account password?",
+    "expected_source_title": null,
+    "should_answer": false
+  }
+]

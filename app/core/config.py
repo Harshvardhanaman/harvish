@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     gemini_model: str = "gemini-helium"
     gemini_embedding_model: str = "gemini-embedding-001"
     embedding_dimensions: int = 768
+    rag_top_k: int = 4
+    rag_min_similarity: float = 0.68
 
     # Ignore keys meant for later phases (OAuth, Drive) so startup stays clean.
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
