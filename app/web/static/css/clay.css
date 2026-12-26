@@ -1,11 +1,12 @@
 :root {
   /* Light Theme — Titanium Ice */
   --canvas: #f3f6fb;
-  --sidebar-bg: rgba(248, 250, 254, 0.88);
+  --sidebar-bg: rgba(248, 250, 254, 0.9);
   --surface-hi: #ffffff;
   --surface-lo: #edf2f9;
   --well-bg: #e7eef7;
   --composer-bg: rgba(255, 255, 255, 0.92);
+  --voice-bg: rgba(243, 246, 251, 0.96);
 
   --ink: #0b1220;
   --ink-body: #1e293b;
@@ -33,13 +34,14 @@
 }
 
 html.dark {
-  /* Dark Theme — Obsidian Prism (Flagship Jarvis / NVIDIA / Gemini Aesthetic) */
+  /* Dark Theme — Obsidian Prism */
   --canvas: #06080e;
-  --sidebar-bg: rgba(10, 14, 23, 0.86);
+  --sidebar-bg: rgba(10, 14, 23, 0.88);
   --surface-hi: #121826;
   --surface-lo: #0b101b;
   --well-bg: #0a0e18;
   --composer-bg: rgba(15, 21, 34, 0.88);
+  --voice-bg: rgba(5, 7, 13, 0.95);
 
   --ink: #f8fafc;
   --ink-body: #e2e8f0;
@@ -81,7 +83,6 @@ body {
   font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
-/* Luminous multi-depth ambient 3D backdrop */
 .prism-canvas {
   background-color: var(--canvas);
   background-image:
@@ -110,6 +111,30 @@ html:not(.dark) .prism-canvas {
   }
 }
 
+.sidebar-item {
+  border: 1px solid transparent;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.sidebar-item:hover,
+.sidebar-item.is-selected {
+  background: var(--well-bg);
+  border-color: var(--hairline);
+}
+
+.sidebar-item.is-selected {
+  border-color: rgba(34, 211, 238, 0.4);
+}
+
+.sidebar-action {
+  opacity: 0.55;
+  transition: opacity 0.15s ease, color 0.15s ease;
+}
+
+.sidebar-item:hover .sidebar-action {
+  opacity: 1;
+}
+
 .prism-panel {
   background: linear-gradient(160deg, var(--surface-hi), var(--surface-lo));
   border: 1px solid var(--hairline);
@@ -135,7 +160,7 @@ html:not(.dark) .prism-canvas {
   color: transparent;
 }
 
-/* 3D perspective floor grid underneath the Jarvis neural core */
+/* 3D perspective stage + floor grid */
 .prism-stage {
   perspective: 900px;
 }
@@ -156,7 +181,18 @@ html:not(.dark) .prism-canvas {
   pointer-events: none;
 }
 
-/* 3D-tilting starter cards with specular light highlight */
+.voice-stage {
+  background: var(--voice-bg);
+  backdrop-filter: blur(26px);
+}
+
+.voice-grid {
+  width: 340px;
+  height: 150px;
+  bottom: 0;
+}
+
+/* 3D-tilting starter cards */
 .prism-tilt-card {
   position: relative;
   overflow: hidden;
@@ -355,7 +391,6 @@ html.dark .theme-icon-sun {
   color: var(--ink-body);
 }
 
-/* HTMX loading indicator */
 .htmx-indicator {
   display: none;
 }

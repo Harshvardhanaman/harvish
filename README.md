@@ -9,10 +9,10 @@ Harvish answers questions about Harshvardhan's background, skills, projects, thi
 ## Architecture (Python-First Monolith)
 
 - **Backend:** Python 3.15 + FastAPI + Uvicorn + Pydantic v2
-- **Frontend:** Jinja2 + HTMX + Tailwind CSS + editorial Light/Dark Claymorphism UI (`GET /`) + XSS-safe Markdown rendering
+- **Frontend:** Jinja2 + HTMX + Tailwind CSS + Obsidian Prism 3D UI (`GET /`) with Light/Dark mode, XSS-safe Markdown, left-sidebar history/memory/bin, and a 3D Interactive Voice Persona
 - **Database & Vector Search:** Neon PostgreSQL + `pgvector` (SQLAlchemy 2 + Alembic)
 - **RAG Pipeline:** Custom Python chunking, Gemini embeddings (`gemini-embedding-001`, 768d), SQL permission filtering, source citations & honest unknown fallback
-- **Memory & Logs:** Owner-controlled long-term memories (`pgvector`) + role-isolated multi-turn conversation logs & unanswered-question gap queue
+- **Memory, Logs & 3-Day Recycle Bin:** Owner-controlled long-term memories (`pgvector`), role-isolated multi-turn conversations, unanswered-question gap queue, and 3-day soft-delete Recycle Bin with Restore & Auto-Purge
 - **Thinking & Writing Profiles:** Owner-curated reasoning frameworks & writing-style anchors supporting `factual`, `thinking`, and `writing` chat modes with SQL privacy enforcement
 - **Persona Engine:** Version-controlled system prompts (`app/persona/prompts/v1.txt`, `v2.txt`) with strict grounding and prompt-injection defense
 - **Auth & Privacy:** Google Sign-In (`openid email profile` only) for `OWNER`, HMAC-hashed invite codes for `FRIEND`, revocable `HttpOnly` DB sessions, and SQL-enforced `PUBLIC / FRIENDS / PRIVATE / SECRET` boundaries
@@ -32,15 +32,15 @@ harvish/
 │   ├── ai/              # Vendor-agnostic AIProvider interface & GeminiProvider
 │   ├── knowledge/       # Document cleaning (TXT/MD/PDF), deduplication & CRUD
 │   ├── ingestion/       # Scoped read-only Google Drive API v3 client & folder sync
-│   ├── memory/          # Controlled long-term memories, conversation logs & gap queue
+│   ├── memory/          # Controlled memories, conversation logs, gap queue & 3-day bin
 │   ├── profiles/        # Owner-curated Thinking & Writing Style profiles
 │   ├── persona/         # Versioned Harvish prompts (v1, v2) & path-safe loader
 │   ├── rag/             # Chunker, embedding indexer, vector search & multi-mode RAG
-│   ├── web/             # Editorial Light/Dark Claymorphism UI, HTMX routes & safe Markdown
+│   ├── web/             # Obsidian Prism 3D UI, sidebar history/bin, 3D voice & safe Markdown
 │   └── api/v1/          # Versioned API endpoints (/health, /auth, /chat, /knowledge, /memory, /conversations, /profiles)
 ├── scripts/             # CLI helpers (Drive sync, local file ingest, RAG evaluator)
 ├── docs/                # Architecture notes and RAG evaluation dataset
-├── tests/               # Offline automated tests (web UI, Markdown, auth, privacy, memory, profiles, Drive, RAG)
+├── tests/               # Offline automated tests (3-day bin, voice UI, auth, privacy, Drive, RAG)
 ├── alembic.ini          # Alembic runner configuration (no secrets)
 ├── pyproject.toml       # Dependencies, Ruff linter, and Pytest config
 ├── .env.example         # Safe environment variable template
@@ -50,7 +50,7 @@ harvish/
 ## Local Setup (Windows PowerShell)
 
 ```powershell
-git clone https://github.com/Harshvardhanaman/harvish.git
+git clone [https://github.com/Harshvardhanaman/harvish.git](https://github.com/Harshvardhanaman/harvish.git)
 cd harvish
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
@@ -71,7 +71,7 @@ alembic upgrade head
 # Sync and embed your Harvish/ Google Drive folder into Neon pgvector
 python scripts/sync_drive.py
 
-# Start the local development server (open http://127.0.0.1:8000/ in your browser)
+# Start the local development server (open [http://127.0.0.1:8000/](http://127.0.0.1:8000/) in your browser)
 uvicorn app.main:app --reload
 
 # Run RAG retrieval quality evaluation against live Neon + Gemini
@@ -100,5 +100,6 @@ ruff check .
 - [x] **Phase 11 & 12:** Google Owner Auth, Friend Invite Codes & 4-Tier SQL Privacy
 - [x] **Phase 13:** Controlled Long-Term Memory & Conversation Logging
 - [x] **Phase 14 & 15:** Thinking & Writing Style Profiles (`v2` Persona & Multi-Mode Chat)
-- [x] **Phase 16:** Human-Crafted Claymorphism Studio UI, Dark Mode & Safe Markdown
-- [ ] **Phase 17:** 3D Interactive Voice Persona (Three.js + Web Speech Voice Commands)
+- [x] **Phase 16:** Obsidian Prism 3D Web UI, Light/Dark Mode & Safe Markdown
+- [x] **Phase 17:** Left Sidebar History & Memory, 3-Day Recycle Bin & 3D Voice Persona
+- [ ] **Phase 18:** Owner Admin Dashboard (Visual Drive Sync, Gap Queue, Invite & Profile Manager)

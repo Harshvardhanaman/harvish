@@ -1,0 +1,90 @@
+<!-- Full-Screen 3D Interactive Voice Persona Stage -->
+<div
+  id="voice-overlay"
+  class="voice-stage fixed inset-0 z-50 hidden flex-col items-center justify-between p-5 sm:p-8"
+  aria-hidden="true"
+>
+  <!-- Top Voice Header -->
+  <div class="flex w-full max-w-4xl items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <span id="voice-status-dot" class="h-2.5 w-2.5 rounded-full bg-[var(--accent)] shadow-[0_0_12px_var(--accent)]"></span>
+      <div>
+        <p class="font-display text-lg font-bold text-[var(--ink)]">Harvish Voice Persona</p>
+        <p id="voice-status-text" class="font-mono text-[12px] uppercase tracking-wider text-[var(--ink-muted)]">
+          Standby · Tap orb or press Space to speak
+        </p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2.5">
+      <label class="prism-btn-soft inline-flex cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2 text-[13px] font-medium">
+        <input type="checkbox" id="voice-handsfree-toggle" checked class="accent-cyan-400" />
+        <span>Hands-free loop</span>
+      </label>
+      <button
+        type="button"
+        id="close-voice-overlay"
+        class="prism-btn-soft rounded-xl px-4 py-2 text-[13.5px] font-medium"
+      >
+        Exit voice
+      </button>
+    </div>
+  </div>
+
+  <!-- Center 3D Holographic Voice Core -->
+  <div class="flex w-full max-w-2xl flex-1 flex-col items-center justify-center py-4 text-center">
+    <button
+      type="button"
+      id="voice-orb-trigger"
+      class="prism-stage relative flex h-[290px] w-[290px] cursor-pointer items-center justify-center rounded-full focus:outline-none sm:h-[360px] sm:w-[360px]"
+      aria-label="Tap to speak or stop Harvish"
+    >
+      <div class="prism-floor-grid voice-grid" aria-hidden="true"></div>
+      <canvas
+        id="jarvis-voice-core"
+        class="relative z-10 h-full w-full"
+        aria-label="3D Harvish Voice Persona Core"
+      ></canvas>
+    </button>
+
+    <!-- Live Transcript & Spoken Reply -->
+    <div class="mt-4 w-full space-y-3">
+      <p
+        id="voice-transcript"
+        class="min-h-[28px] font-display text-xl font-medium text-[var(--ink)] sm:text-2xl"
+      >
+        Say anything to Harvish...
+      </p>
+      <div
+        id="voice-reply-box"
+        class="prism-panel mx-auto hidden max-h-40 max-w-2xl overflow-y-auto rounded-2xl px-5 py-4 text-left text-[15px] leading-relaxed text-[var(--ink-body)]"
+      ></div>
+      <div id="voice-sources-bar" class="flex flex-wrap justify-center gap-2"></div>
+      <p id="voice-error-banner" class="hidden text-[13.5px] font-medium text-[var(--danger)]"></p>
+    </div>
+  </div>
+
+  <!-- Bottom Voice Controls -->
+  <div class="flex flex-wrap items-center justify-center gap-3">
+    <button
+      type="button"
+      id="voice-mic-btn"
+      class="prism-btn-primary inline-flex items-center gap-2.5 rounded-2xl px-6 py-3.5 text-[15px] font-semibold"
+    >
+      <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="9" y="2" width="6" height="12" rx="3" />
+        <path d="M5 10a7 7 0 0 0 14 0" />
+        <path d="M12 19v3" />
+      </svg>
+      <span id="voice-mic-label">Start listening</span>
+    </button>
+
+    <button
+      type="button"
+      id="voice-stop-speech-btn"
+      class="prism-btn-soft hidden rounded-2xl px-5 py-3.5 text-[14px] font-medium text-[var(--danger)]"
+    >
+      Stop speaking
+    </button>
+  </div>
+</div>

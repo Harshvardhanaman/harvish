@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -51,6 +51,7 @@ class MemoryResponse(BaseModel):
     visibility: str
     content: str
     is_active: bool
+    deleted_at: datetime | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -73,6 +74,7 @@ class ConversationSummary(BaseModel):
     title: str
     message_count: int
     unanswered_count: int
+    deleted_at: datetime | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -96,3 +98,15 @@ class UnansweredQuestionItem(BaseModel):
     question: str
     reply: str
     asked_at: datetime
+
+
+class TrashedItemSummary(BaseModel):
+    """Unified 3-day Recycle Bin entry for either a chat or a memory."""
+
+    id: uuid.UUID
+    kind: Literal["conversation", "memory"]
+    title: str
+    meta: str
+    deleted_at: datetime
+    expires_at: datetime
+    remaining_label: str

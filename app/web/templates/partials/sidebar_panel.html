@@ -1,0 +1,257 @@
+<div id="sidebar-panel" class="flex min-h-0 flex-1 flex-col gap-3" data-active-tab="{{ active_tab }}">
+  {% if auth.role.value == 'PUBLIC' %}
+  <div class="prism-well rounded-2xl p-4 text-[13px] leading-relaxed text-[var(--ink-muted)]">
+    <p class="font-semibold text-[var(--ink)]">Private History &amp; Bin</p>
+    <p class="mt-1">
+      Sign in as Owner or use a Friend code to browse saved conversations, manage memories,
+      and recover deleted items from the 3-day Recycle Bin.
+    </p>
+  </div>
+  {% else %}
+  <!-- Sidebar Tabs: Chats | Memory (Owner) | Bin (3d) -->
+  <div class="prism-well grid {% if auth.role.value == 'OWNER' %}grid-cols-3{% else %}grid-cols-2{% endif %} gap-1 rounded-xl p-1">
+    <button
+      type="button"
+      hx-get="/ui/sidebar?tab=chats"
+      hx-target="#sidebar-panel"
+      hx-swap="outerHTML"
+      class="prism-segment {% if active_tab == 'chats' %}is-active{% endif %} rounded-lg px-2 py-1.5 text-[12.5px] font-medium"
+    >
+      Chats
+    </button>
+
+    {% if auth.role.value == 'OWNER' %}
+    <button
+      type="button"
+      hx-get="/ui/sidebar?tab=memory"
+      hx-target="#sidebar-panel"
+      hx-swap="outerHTML"
+      class="prism-segment {% if active_tab == 'memory' %}is-active{% endif %} rounded-lg px-2 py-1.5 text-[12.5px] font-medium"
+    >
+      Memory
+    </button>
+    {% endif %}
+
+    <button
+      type="button"
+      hx-get="/ui/sidebar?tab=bin"
+      hx-target="#sidebar-panel"
+      hx-swap="outerHTML"
+      class="prism-segment {% if active_tab == 'bin' %}is-active{% endif %} inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[12.5px] font-medium"
+    >
+      <span>Bin</span>
+      {% if bin_count > 0 %}
+      <span class="rounded-full bg-black/20 px-1.5 py-0.2 font-mono text-[10.5px]">{{ bin_count }}</span>
+      {% endif %}
+    </button>
+  </div>
+
+  {% if sidebar_notice %}
+  <div class="rounded-xl border border-[var(--hairline)] bg-[var(--well-bg)] px-3 py-2 text-[12px] text-[var(--accent)]">
+    {{ sidebar_notice }}
+  </div>
+  {% endif %}
+
+  <!-- TAB 1: Saved Previous Chats -->
+  {% if active_tab == 'chats' %}
+  <div class="sidebar-scroll flex-1 space-y-1.5 overflow-y-auto pr-0.5">
+    {% if sidebar_conversations %}
+      {% for conv in sidebar_conversations %}
+      <div class="sidebar-item group flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 {% if active_conversation_id == conv.id|string %}is-selected{% endif %}">
+        <button
+          type="button"
+          hx-get="/ui/conversations/{{ conv.id }}"
+          hx-target="#chat-stream-inner"
+          hx-swap="innerHTML"
+          data-load-conv="{{ conv.id }}"
+          class="min-w-0 flex-1 text-left"
+        >
+          <p class="truncate text-[13.5px] font-medium text-[var(--ink)]">{{ conv.title }}</p>
+          <p class="mt-0.5 font-mono text-[11px] text-[var(--ink-faint)]">
+            {{ conv.role | lower }} · {{ conv.message_count }} msgs
+          </p>
+        </button>
+
+        <button
+          type="button"
+          hx-post="/ui/conversations/{{ conv.id }}/delete"
+          hx-target="#sidebar-panel"
+          hx-swap="outerHTML"
+          title="Move to 3-day Recycle Bin"
+          aria-label="Move conversation to Recycle Bin"
+          class="sidebar-action rounded-lg p-1.5 text-[var(--ink-faint)] hover:text-[var(--danger)]"
+        >
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 6h18" />
+            <path d="M8 6V4h8v2" />
+            <path d="M6 6l1 14h10l1-14" />
+          </svg>
+        </button>
+      </div>
+      {% endfor %}
+    {% else %}
+      <p class="px-2 py-4 text-center text-[13px] text-[var(--ink-faint)]">
+        No saved chats yet. Start talking to Harvish.
+      </p>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <!-- TAB 2: Owner Memories + Quick Add -->
+  {% if active_tab == 'memory' and auth.role.value == 'OWNER' %}
+  <div class="sidebar-scroll flex-1 space-y-3 overflow-y-auto pr-0.5">
+    <details class="prism-well rounded-xl p-3">
+      <summary class="cursor-pointer select-none text-[13px] font-semibold text-[var(--accent)]">
+        + Save new memory
+      </summary>
+      <form
+        hx-post="/ui/memory/create"
+        hx-target="#sidebar-panel"
+        hx-swap="outerHTML"
+        class="mt-3 space-y-2.5"
+      >
+        <input
+          type="text"
+          name="title"
+          required
+          maxlength="200"
+          placeholder="Short title (e.g., Current Focus)"
+          class="w-full rounded-lg border border-[var(--hairline)] bg-[var(--surface-lo)] px-2.5 py-2 text-[13px] text-[var(--ink)] placeholder:text-[var(--ink-faint)] focus:outline-none"
+        />
+        <textarea
+          name="content"
+          rows="2"
+          required
+          maxlength="5000"
+          placeholder="Fact, preference, or decision..."
+          class="w-full resize-none rounded-lg border border-[var(--hairline)] bg-[var(--surface-lo)] px-2.5 py-2 text-[13px] text-[var(--ink)] placeholder:text-[var(--ink-faint)] focus:outline-none"
+        ></textarea>
+        <div class="grid grid-cols-2 gap-2">
+          <select
+            name="memory_type"
+            class="rounded-lg border border-[var(--hairline)] bg-[var(--surface-lo)] px-2 py-1.5 text-[12px] text-[var(--ink)]"
+          >
+            <option value="fact">Fact</option>
+            <option value="preference">Preference</option>
+            <option value="decision">Decision</option>
+            <option value="style">Style</option>
+            <option value="correction">Correction</option>
+          </select>
+          <select
+            name="visibility"
+            class="rounded-lg border border-[var(--hairline)] bg-[var(--surface-lo)] px-2 py-1.5 text-[12px] text-[var(--ink)]"
+          >
+            <option value="PRIVATE">Private</option>
+            <option value="PUBLIC">Public</option>
+            <option value="FRIENDS">Friends</option>
+            <option value="SECRET">Secret</option>
+          </select>
+        </div>
+        <button
+          type="submit"
+          class="prism-btn-primary w-full rounded-xl py-2 text-[13px] font-semibold"
+        >
+          Save &amp; Embed
+        </button>
+      </form>
+    </details>
+
+    {% if sidebar_memories %}
+      <div class="space-y-1.5">
+        {% for mem in sidebar_memories %}
+        <div class="sidebar-item group flex items-start justify-between gap-2 rounded-xl px-3 py-2.5">
+          <div class="min-w-0 flex-1">
+            <p class="truncate text-[13.5px] font-medium text-[var(--ink)]">{{ mem.title }}</p>
+            <p class="mt-0.5 line-clamp-2 text-[12px] text-[var(--ink-muted)]">{{ mem.content }}</p>
+            <p class="mt-1 font-mono text-[10.5px] text-[var(--ink-faint)]">
+              {{ mem.memory_type }} · {{ mem.visibility | lower }}
+            </p>
+          </div>
+          <button
+            type="button"
+            hx-post="/ui/memory/{{ mem.id }}/delete"
+            hx-target="#sidebar-panel"
+            hx-swap="outerHTML"
+            title="Move memory to 3-day Recycle Bin"
+            aria-label="Move memory to Recycle Bin"
+            class="sidebar-action rounded-lg p-1.5 text-[var(--ink-faint)] hover:text-[var(--danger)]"
+          >
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 6h18" />
+              <path d="M8 6V4h8v2" />
+              <path d="M6 6l1 14h10l1-14" />
+            </svg>
+          </button>
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="px-2 py-4 text-center text-[13px] text-[var(--ink-faint)]">
+        No saved memories yet.
+      </p>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <!-- TAB 3: 3-Day Recycle Bin -->
+  {% if active_tab == 'bin' %}
+  <div class="flex min-h-0 flex-1 flex-col gap-2.5">
+    <div class="flex items-center justify-between px-1">
+      <span class="text-[12px] text-[var(--ink-muted)]">Auto-empties after 3 days</span>
+      {% if bin_items %}
+      <button
+        type="button"
+        hx-post="/ui/bin/empty"
+        hx-target="#sidebar-panel"
+        hx-swap="outerHTML"
+        class="text-[12px] font-semibold text-[var(--danger)] hover:underline"
+      >
+        Empty bin
+      </button>
+      {% endif %}
+    </div>
+
+    <div class="sidebar-scroll flex-1 space-y-2 overflow-y-auto pr-0.5">
+      {% if bin_items %}
+        {% for item in bin_items %}
+        <div class="prism-well rounded-xl p-3">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <p class="truncate text-[13px] font-medium text-[var(--ink)]">{{ item.title }}</p>
+              <p class="mt-0.5 font-mono text-[11px] text-[var(--ink-faint)]">
+                {{ item.meta }} · <span class="text-[var(--amber)]">{{ item.remaining_label }}</span>
+              </p>
+            </div>
+          </div>
+          <div class="mt-2.5 flex items-center gap-2">
+            <button
+              type="button"
+              hx-post="/ui/{% if item.kind == 'memory' %}memory{% else %}conversations{% endif %}/{{ item.id }}/restore"
+              hx-target="#sidebar-panel"
+              hx-swap="outerHTML"
+              class="prism-btn-soft flex-1 rounded-lg py-1.5 text-[12px] font-medium text-[var(--emerald)]"
+            >
+              Restore
+            </button>
+            <button
+              type="button"
+              hx-post="/ui/{% if item.kind == 'memory' %}memory{% else %}conversations{% endif %}/{{ item.id }}/permanent"
+              hx-target="#sidebar-panel"
+              hx-swap="outerHTML"
+              class="prism-btn-soft flex-1 rounded-lg py-1.5 text-[12px] font-medium text-[var(--danger)]"
+            >
+              Delete forever
+            </button>
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <p class="px-2 py-6 text-center text-[13px] text-[var(--ink-faint)]">
+          Recycle Bin is empty. Deleted chats and memories stay here for 3 days.
+        </p>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+  {% endif %}
+</div>

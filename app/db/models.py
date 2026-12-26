@@ -188,7 +188,7 @@ class UserSession(TimestampMixin, Base):
 
 
 class MemoryItem(TimestampMixin, Base):
-    """Owner-curated long-term memory searchable by meaning with SQL privacy enforcement."""
+    """Owner-curated long-term memory searchable by meaning with 3-day recycle bin."""
 
     __tablename__ = "memories"
     __table_args__ = (
@@ -216,6 +216,12 @@ class MemoryItem(TimestampMixin, Base):
         server_default=text("true"),
         index=True,
     )
+    # Soft-delete timestamp: items stay in Recycle Bin for 3 days before permanent purge.
+    deleted_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+        index=True,
+    )
     embedding: Mapped[list[float]] = mapped_column(
         Vector(EMBEDDING_DIMENSIONS).with_variant(JSON(), "sqlite"),
         nullable=False,
@@ -223,7 +229,7 @@ class MemoryItem(TimestampMixin, Base):
 
 
 class Conversation(TimestampMixin, Base):
-    """Logged chat thread isolated by caller role and session."""
+    """Logged chat thread isolated by caller role and session with 3-day recycle bin."""
 
     __tablename__ = "conversations"
     __table_args__ = (
@@ -237,6 +243,12 @@ class Conversation(TimestampMixin, Base):
     session_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid,
         ForeignKey("user_sessions.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    # Soft-delete timestamp: trashed chats stay recoverable for 3 days before auto-purge.
+    deleted_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
         nullable=True,
         index=True,
     )

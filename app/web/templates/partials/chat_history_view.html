@@ -1,0 +1,79 @@
+<input
+  type="hidden"
+  id="conversation-id-input"
+  name="conversation_id"
+  value="{{ conversation_id }}"
+  hx-swap-oob="true"
+/>
+
+<div class="space-y-6 animate-prism-in">
+  <div class="flex items-center justify-between border-b border-[var(--hairline)] pb-3">
+    <div>
+      <p class="font-display text-lg font-semibold text-[var(--ink)]">{{ conversation.title }}</p>
+      <p class="font-mono text-[12px] text-[var(--ink-faint)]">
+        Loaded conversation · {{ conversation.role | lower }}
+      </p>
+    </div>
+  </div>
+
+  {% for msg in messages %}
+    {% if msg.sender == 'user' %}
+    <div class="flex justify-end">
+      <div class="prism-bubble-user max-w-[85%] rounded-[22px] rounded-br-md px-5 py-3.5 text-[15.5px] leading-relaxed sm:max-w-[76%]">
+        <div class="whitespace-pre-wrap break-words">{{ msg.content }}</div>
+      </div>
+    </div>
+    {% else %}
+    <div class="flex items-start gap-4">
+      <div class="prism-logo mt-0.5 hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl sm:flex" aria-hidden="true">
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5.5 4.5v15" />
+          <path d="M18.5 4.5v15" />
+          <path d="M5.5 12h13" />
+        </svg>
+      </div>
+
+      <article class="prism-bubble-bot min-w-0 flex-1 rounded-[24px] px-5 py-5 sm:px-6">
+        <div class="mb-3.5 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] pb-3">
+          <div class="flex items-center gap-2.5">
+            <span class="font-display text-[15px] font-semibold text-[var(--ink)]">Harvish</span>
+            {% if msg.prompt_version %}
+            <span class="prism-chip-mono rounded-md px-2 py-0.5 font-mono text-[11.5px]">{{ msg.prompt_version }}</span>
+            {% endif %}
+          </div>
+          {% if msg.grounded %}
+          <span class="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[var(--emerald)]">
+            <span class="h-2 w-2 rounded-full bg-[var(--emerald)]"></span>
+            Grounded
+          </span>
+          {% else %}
+          <span class="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[var(--amber)]">
+            <span class="h-2 w-2 rounded-full bg-[var(--amber)]"></span>
+            Not in notes yet
+          </span>
+          {% endif %}
+        </div>
+
+        <div class="md-prose text-[15.5px] leading-[1.72] text-[var(--ink-body)] sm:text-[16px]">
+          {{ msg.reply_html }}
+        </div>
+
+        {% if msg.sources %}
+        <div class="mt-5 border-t border-[var(--hairline)] pt-3.5">
+          <p class="mb-2 text-[11.5px] font-semibold uppercase tracking-[0.12em] text-[var(--ink-faint)]">
+            Sources
+          </p>
+          <div class="flex flex-wrap gap-2">
+            {% for src in msg.sources %}
+            <span class="prism-source-pill rounded-xl px-3 py-1.5 text-[12.5px] font-medium">
+              {{ src.label }}
+            </span>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+      </article>
+    </div>
+    {% endif %}
+  {% endfor %}
+</div>

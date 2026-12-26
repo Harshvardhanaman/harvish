@@ -1,5 +1,6 @@
 import uuid
 from pathlib import Path
+from typing import Any
 
 from fastapi import APIRouter, Depends, FastAPI, Form, Request, Response
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -11,17 +12,20 @@ from sqlalchemy.orm import Session
 from app.ai.base import AIProvider
 from app.ai.factory import get_ai_provider
 from app.auth import service as auth_service
-from app.auth.dependencies import AuthContext, extract_session_token, get_current_auth
+from app.auth.dependencies import (
+    AuthContext,
+    extract_session_token,
+    get_current_auth,
+    require_owner,
+)
 from app.auth.security import SESSION_COOKIE_NAME, require_secret_key
 from app.core.config import get_settings
 from app.core.errors import AppError
-from app.db.models import Document, MemoryItem
+from app.db.models import Document, MemoryItem, MemoryType, UserRole, Visibility
 from app.db.session import get_db
-from app.memory.conversations import (
-    get_or_create_conversation,
-    get_recent_history,
-    log_chat_turn,
-)
+from app.memory import conversations as conv_service
+from app.memory import service as memory_service
+from app.memory.schemas import MemoryCreateRequest, TrashedItemSummary
 from app.rag.pipeline import ChatMode, answer_question
 from app.web.markdown import render_safe_markdown
 
@@ -72,7 +76,7 @@ def mount_web_ui(app: FastAPI) -> None:
 
 
 def _visible_counts(db: Session, auth: AuthContext) -> tuple[int, int]:
-    """Count only documents & memories visible to the caller's verified role."""
+    """Count only active, non-deleted documents & memories visible to the caller's role."""
     allowed = [v.value for v in auth.allowed_visibilities]
     if not allowed:
         return 0, 0
@@ -82,10 +86,84 @@ def _visible_counts(db: Session, auth: AuthContext) -> tuple[int, int]:
     mem_count = db.scalar(
         select(func.count(MemoryItem.id)).where(
             MemoryItem.is_active.is_(True),
+            MemoryItem.deleted_at.is_(None),
             MemoryItem.visibility.in_(allowed),
         )
     )
     return int(doc_count or 0), int(mem_count or 0)
+
+
+def _collect_bin_items(db: Session, auth: AuthContext) -> list[TrashedItemSummary]:
+    """Build a unified, caller-scoped 3-day Recycle Bin list sorted by latest delete."""
+    items: list[TrashedItemSummary] = []
+
+    for conv in conv_service.list_trashed_conversations(db, auth=auth, limit=30):
+        if conv.deleted_at is None:
+            continue
+        expires_at, remaining = memory_service.format_remaining_retention(conv.deleted_at)
+        items.append(
+            TrashedItemSummary(
+                id=conv.id,
+                kind="conversation",
+                title=conv.title,
+                meta=f"Chat · {len(conv.messages)} msgs",
+                deleted_at=conv.deleted_at,
+                expires_at=expires_at,
+                remaining_label=remaining,
+            )
+        )
+
+    if auth.role == UserRole.OWNER:
+        for mem in memory_service.list_trashed_memories(db):
+            if mem.deleted_at is None:
+                continue
+            expires_at, remaining = memory_service.format_remaining_retention(mem.deleted_at)
+            items.append(
+                TrashedItemSummary(
+                    id=mem.id,
+                    kind="memory",
+                    title=mem.title,
+                    meta=f"Memory · {mem.visibility.lower()}",
+                    deleted_at=mem.deleted_at,
+                    expires_at=expires_at,
+                    remaining_label=remaining,
+                )
+            )
+
+    items.sort(key=lambda entry: memory_service.as_utc(entry.deleted_at), reverse=True)
+    return items
+
+
+def _sidebar_context(
+    db: Session,
+    auth: AuthContext,
+    active_tab: str = "chats",
+    active_conversation_id: str = "",
+    notice: str | None = None,
+) -> dict[str, Any]:
+    allowed_tabs = {"chats", "bin"}
+    if auth.role == UserRole.OWNER:
+        allowed_tabs.add("memory")
+    tab = active_tab if active_tab in allowed_tabs else "chats"
+
+    conversations = conv_service.list_sidebar_conversations(db, auth=auth, limit=30)
+    memories = (
+        memory_service.list_memories(db, include_inactive=True)[:30]
+        if auth.role == UserRole.OWNER
+        else []
+    )
+    bin_items = _collect_bin_items(db, auth)
+
+    return {
+        "auth": auth,
+        "active_tab": tab,
+        "active_conversation_id": active_conversation_id,
+        "sidebar_conversations": conversations,
+        "sidebar_memories": memories,
+        "bin_items": bin_items,
+        "bin_count": len(bin_items),
+        "sidebar_notice": notice,
+    }
 
 
 @router.get("/", response_class=HTMLResponse)
@@ -94,22 +172,250 @@ def home(
     auth: AuthContext = Depends(get_current_auth),
     db: Session = Depends(get_db),
 ) -> HTMLResponse:
-    """Render Harvish's interactive portfolio and conversation workspace."""
+    """Render Harvish's Obsidian Prism 3D workspace with sidebar history & voice mode."""
     settings = get_settings()
     doc_count, mem_count = _visible_counts(db, auth)
     role_code = auth.role.value
+    context = {
+        "app_name": settings.app_name,
+        "auth": auth,
+        "role_label": ROLE_LABELS.get(role_code, "Guest"),
+        "prompt_version": settings.harvish_prompt_version,
+        "doc_count": doc_count,
+        "mem_count": mem_count,
+        "starter_prompts": STARTER_PROMPTS,
+        **_sidebar_context(db, auth, active_tab="chats"),
+    }
+    return templates.TemplateResponse(request=request, name="index.html", context=context)
+
+
+@router.get("/ui/sidebar", response_class=HTMLResponse)
+def ui_sidebar(
+    request: Request,
+    tab: str = "chats",
+    active_id: str = "",
+    auth: AuthContext = Depends(get_current_auth),
+    db: Session = Depends(get_db),
+) -> HTMLResponse:
+    """HTMX partial returning the live Chats / Memory / 3-Day Bin sidebar panel."""
     return templates.TemplateResponse(
         request=request,
-        name="index.html",
+        name="partials/sidebar_panel.html",
+        context=_sidebar_context(
+            db,
+            auth,
+            active_tab=tab,
+            active_conversation_id=active_id.strip(),
+        ),
+    )
+
+
+@router.get("/ui/conversations/{conversation_id}", response_class=HTMLResponse)
+def ui_load_conversation(
+    request: Request,
+    conversation_id: uuid.UUID,
+    auth: AuthContext = Depends(get_current_auth),
+    db: Session = Depends(get_db),
+) -> HTMLResponse:
+    """Load an existing conversation's full history into the main chat canvas."""
+    detail = conv_service.get_conversation_detail(db, conversation_id, auth=auth)
+    rendered_messages = [
+        {
+            "sender": msg.sender,
+            "content": msg.content,
+            "reply_html": (
+                render_safe_markdown(msg.content) if msg.sender == "assistant" else None
+            ),
+            "grounded": msg.grounded,
+            "prompt_version": msg.prompt_version,
+            "sources": msg.sources,
+        }
+        for msg in detail.messages
+    ]
+    return templates.TemplateResponse(
+        request=request,
+        name="partials/chat_history_view.html",
         context={
-            "app_name": settings.app_name,
-            "auth": auth,
-            "role_label": ROLE_LABELS.get(role_code, "Guest"),
-            "prompt_version": settings.harvish_prompt_version,
-            "doc_count": doc_count,
-            "mem_count": mem_count,
-            "starter_prompts": STARTER_PROMPTS,
+            "conversation": detail,
+            "conversation_id": str(detail.id),
+            "messages": rendered_messages,
         },
+    )
+
+
+@router.post("/ui/conversations/{conversation_id}/delete", response_class=HTMLResponse)
+def ui_delete_conversation(
+    request: Request,
+    conversation_id: uuid.UUID,
+    auth: AuthContext = Depends(get_current_auth),
+    db: Session = Depends(get_db),
+) -> HTMLResponse:
+    """Move a conversation into the 3-day Recycle Bin."""
+    conv_service.delete_conversation(db, conversation_id, auth=auth)
+    return templates.TemplateResponse(
+        request=request,
+        name="partials/sidebar_panel.html",
+        context=_sidebar_context(
+            db,
+            auth,
+            active_tab="chats",
+            notice="Moved chat to Bin (kept 3 days).",
+        ),
+    )
+
+
+@router.post("/ui/conversations/{conversation_id}/restore", response_class=HTMLResponse)
+def ui_restore_conversation(
+    request: Request,
+    conversation_id: uuid.UUID,
+    auth: AuthContext = Depends(get_current_auth),
+    db: Session = Depends(get_db),
+) -> HTMLResponse:
+    """Restore a conversation from the 3-day Recycle Bin."""
+    conv_service.restore_conversation(db, conversation_id, auth=auth)
+    return templates.TemplateResponse(
+        request=request,
+        name="partials/sidebar_panel.html",
+        context=_sidebar_context(
+            db,
+            auth,
+            active_tab="bin",
+            notice="Chat restored.",
+        ),
+    )
+
+
+@router.post("/ui/conversations/{conversation_id}/permanent", response_class=HTMLResponse)
+def ui_permanent_delete_conversation(
+    request: Request,
+    conversation_id: uuid.UUID,
+    auth: AuthContext = Depends(get_current_auth),
+    db: Session = Depends(get_db),
+) -> HTMLResponse:
+    """Permanently delete a conversation from the Recycle Bin."""
+    conv_service.permanently_delete_conversation(db, conversation_id, auth=auth)
+    return templates.TemplateResponse(
+        request=request,
+        name="partials/sidebar_panel.html",
+        context=_sidebar_context(
+            db,
+            auth,
+            active_tab="bin",
+            notice="Chat deleted forever.",
+        ),
+    )
+
+
+@router.post("/ui/memory/create", response_class=HTMLResponse)
+def ui_create_memory(
+    request: Request,
+    title: str = Form(default=""),
+    content: str = Form(default=""),
+    memory_type: str = Form(default="fact"),
+    visibility: str = Form(default="PRIVATE"),
+    auth: AuthContext = Depends(require_owner),
+    db: Session = Depends(get_db),
+    provider: AIProvider = Depends(get_ai_provider),
+) -> HTMLResponse:
+    """Owner-only: save a new memory directly from the left sidebar Memory tab."""
+    try:
+        payload = MemoryCreateRequest(
+            title=title,
+            content=content,
+            memory_type=MemoryType(memory_type.strip().lower()),
+            visibility=Visibility(visibility.strip().upper()),
+        )
+        memory_service.create_memory(db, provider, payload)
+        notice = "Memory saved & indexed."
+    except (ValueError, AppError) as exc:
+        notice = exc.message if isinstance(exc, AppError) else "Fill in title and note text."
+
+    return templates.TemplateResponse(
+        request=request,
+        name="partials/sidebar_panel.html",
+        context=_sidebar_context(db, auth, active_tab="memory", notice=notice),
+    )
+
+
+@router.post("/ui/memory/{memory_id}/delete", response_class=HTMLResponse)
+def ui_delete_memory(
+    request: Request,
+    memory_id: uuid.UUID,
+    auth: AuthContext = Depends(require_owner),
+    db: Session = Depends(get_db),
+) -> HTMLResponse:
+    """Owner-only: soft-delete a memory into the 3-day Recycle Bin."""
+    memory_service.delete_memory(db, memory_id)
+    return templates.TemplateResponse(
+        request=request,
+        name="partials/sidebar_panel.html",
+        context=_sidebar_context(
+            db,
+            auth,
+            active_tab="memory",
+            notice="Memory moved to Bin (kept 3 days).",
+        ),
+    )
+
+
+@router.post("/ui/memory/{memory_id}/restore", response_class=HTMLResponse)
+def ui_restore_memory(
+    request: Request,
+    memory_id: uuid.UUID,
+    auth: AuthContext = Depends(require_owner),
+    db: Session = Depends(get_db),
+) -> HTMLResponse:
+    """Owner-only: restore a memory from the 3-day Recycle Bin."""
+    memory_service.restore_memory(db, memory_id)
+    return templates.TemplateResponse(
+        request=request,
+        name="partials/sidebar_panel.html",
+        context=_sidebar_context(
+            db,
+            auth,
+            active_tab="bin",
+            notice="Memory restored.",
+        ),
+    )
+
+
+@router.post("/ui/memory/{memory_id}/permanent", response_class=HTMLResponse)
+def ui_permanent_delete_memory(
+    request: Request,
+    memory_id: uuid.UUID,
+    auth: AuthContext = Depends(require_owner),
+    db: Session = Depends(get_db),
+) -> HTMLResponse:
+    """Owner-only: permanently erase a trashed memory."""
+    memory_service.permanently_delete_memory(db, memory_id)
+    return templates.TemplateResponse(
+        request=request,
+        name="partials/sidebar_panel.html",
+        context=_sidebar_context(
+            db,
+            auth,
+            active_tab="bin",
+            notice="Memory deleted forever.",
+        ),
+    )
+
+
+@router.post("/ui/bin/empty", response_class=HTMLResponse)
+def ui_empty_bin(
+    request: Request,
+    auth: AuthContext = Depends(get_current_auth),
+    db: Session = Depends(get_db),
+) -> HTMLResponse:
+    """Permanently clear all trashed items belonging to the caller."""
+    if auth.role == UserRole.PUBLIC:
+        raise AppError("AUTH_REQUIRED", "Sign in to manage the Recycle Bin.", status_code=401)
+    conv_service.empty_conversation_trash(db, auth=auth)
+    if auth.role == UserRole.OWNER:
+        memory_service.empty_memory_trash(db)
+    return templates.TemplateResponse(
+        request=request,
+        name="partials/sidebar_panel.html",
+        context=_sidebar_context(db, auth, active_tab="bin", notice="Recycle Bin emptied."),
     )
 
 
@@ -166,13 +472,13 @@ def ui_chat_send(
 
     settings = get_settings()
     try:
-        conversation = get_or_create_conversation(
+        conversation = conv_service.get_or_create_conversation(
             db=db,
             auth=auth,
             conversation_id=parsed_conv_id,
             first_message=cleaned,
         )
-        history = get_recent_history(db=db, conversation_id=conversation.id, limit=6)
+        history = conv_service.get_recent_history(db=db, conversation_id=conversation.id, limit=6)
         result = answer_question(
             db=db,
             provider=provider,
@@ -184,7 +490,12 @@ def ui_chat_send(
             history=history,
             mode=chat_mode,
         )
-        log_chat_turn(db=db, conversation=conversation, question=cleaned, result=result)
+        conv_service.log_chat_turn(
+            db=db,
+            conversation=conversation,
+            question=cleaned,
+            result=result,
+        )
     except AppError as exc:
         return templates.TemplateResponse(
             request=request,
@@ -196,7 +507,7 @@ def ui_chat_send(
             },
         )
 
-    return templates.TemplateResponse(
+    response = templates.TemplateResponse(
         request=request,
         name="partials/chat_turn.html",
         context={
@@ -211,6 +522,8 @@ def ui_chat_send(
             "error_message": None,
         },
     )
+    response.headers["HX-Trigger"] = "harvish:sidebar-refresh"
+    return response
 
 
 @router.post("/ui/chat/reset", response_class=HTMLResponse)
