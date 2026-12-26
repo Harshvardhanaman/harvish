@@ -3,21 +3,33 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>{% block title %}Harvish — Personal AI Representative of Harshvardhan Aman{% endblock %}</title>
+  <title>{% block title %}Harvish — Personal AI System of Harshvardhan Aman{% endblock %}</title>
+  <script>
+    (function () {
+      try {
+        const saved = localStorage.getItem("harvish-theme");
+        // Default to flagship Obsidian dark mode unless the user explicitly chose light.
+        if (saved !== "light") {
+          document.documentElement.classList.add("dark");
+        }
+      } catch (e) {
+        document.documentElement.classList.add("dark");
+      }
+    })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap"
     rel="stylesheet"
   />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/htmx.org@2.0.4"></script>
   <link rel="stylesheet" href="/static/css/clay.css" />
 </head>
-<body class="clay-canvas min-h-screen text-slate-800 antialiased selection:bg-indigo-200 selection:text-indigo-950">
-  <div class="relative mx-auto flex min-h-screen max-w-5xl flex-col px-4 py-5 sm:px-6 sm:py-7">
-    {% block content %}{% endblock %}
-  </div>
+<body class="prism-canvas min-h-screen antialiased">
+  {% block content %}{% endblock %}
+  <script src="/static/js/jarvis3d.js" defer></script>
   <script src="/static/js/chat.js" defer></script>
 </body>
 </html>

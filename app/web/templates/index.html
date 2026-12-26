@@ -1,264 +1,301 @@
 {% extends "base.html" %}
 
 {% block content %}
-<!-- Top Claymorphism Navigation Pill -->
-<header class="clay-card mb-5 flex flex-wrap items-center justify-between gap-3 rounded-[28px] px-5 py-3.5 sm:px-6">
-  <div class="flex items-center gap-3">
-    <div class="clay-orb flex h-11 w-11 items-center justify-center rounded-2xl text-lg font-extrabold text-white">
-      H
-    </div>
-    <div>
-      <div class="flex items-center gap-2">
-        <h1 class="text-lg font-extrabold tracking-tight text-slate-900">{{ app_name }}</h1>
-        <span class="clay-badge-slate rounded-full px-2.5 py-0.5 font-mono text-[10px] font-semibold">
-          {{ prompt_version }}
-        </span>
-      </div>
-      <p class="text-xs font-medium text-slate-500">
-        Personal AI Representative of Harshvardhan Aman
-      </p>
-    </div>
-  </div>
+<div class="relative z-10 flex min-h-screen flex-col lg:h-screen lg:flex-row lg:overflow-hidden">
+  <!-- Left Command Sidebar (Gemini / ChatGPT / NVIDIA AI style) -->
+  <aside class="prism-sidebar flex w-full shrink-0 flex-col justify-between gap-5 p-5 lg:w-[300px] lg:overflow-y-auto lg:p-6">
+    <div class="space-y-6">
+      <!-- Brand Header -->
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="prism-logo flex h-11 w-11 items-center justify-center rounded-2xl" aria-hidden="true">
+            <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5.5 4.5v15" />
+              <path d="M18.5 4.5v15" />
+              <path d="M5.5 12h13" />
+              <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="font-display text-xl font-bold tracking-tight text-[var(--ink)]">{{ app_name }}</h1>
+              <span class="prism-chip-mono rounded-md px-1.5 py-0.5 font-mono text-[11px] font-medium">
+                {{ prompt_version }}
+              </span>
+            </div>
+            <p class="text-[13px] text-[var(--ink-muted)]">Harshvardhan Aman</p>
+          </div>
+        </div>
 
-  <div class="flex flex-wrap items-center gap-2.5">
-    <!-- Active Role Pill -->
-    <span
-      class="rounded-full px-3 py-1.5 font-mono text-[11px] font-semibold tracking-wide {% if auth.role.value == 'OWNER' %}clay-badge-violet{% elif auth.role.value == 'FRIEND' %}clay-badge-emerald{% else %}clay-badge-sky{% endif %}"
-      title="Allowed visibility tiers: {{ auth.allowed_visibilities | map(attribute='value') | join(', ') }}"
-    >
-      {{ auth.role.value }} ACCESS
-    </span>
-
-    {% if auth.role.value == 'PUBLIC' %}
-    <button
-      type="button"
-      id="open-friend-modal"
-      class="clay-btn-soft rounded-2xl px-3.5 py-2 text-xs font-bold text-slate-700"
-    >
-      Friend Code
-    </button>
-    <a
-      href="/api/v1/auth/google/login?next=/"
-      class="clay-btn-primary rounded-2xl px-4 py-2 text-xs font-bold text-white"
-    >
-      Owner Sign-In
-    </a>
-    {% else %}
-      {% if auth.role.value == 'OWNER' %}
-      <a
-        href="/docs"
-        class="clay-btn-soft rounded-2xl px-3.5 py-2 text-xs font-bold text-slate-700"
-      >
-        API Console
-      </a>
-      {% endif %}
-      <form method="post" action="/ui/auth/logout" class="inline">
+        <!-- Dark / Light Theme Switch -->
         <button
-          type="submit"
-          class="clay-btn-soft rounded-2xl px-3.5 py-2 text-xs font-bold text-rose-700"
+          type="button"
+          id="theme-toggle"
+          class="prism-icon-btn inline-flex h-10 w-10 items-center justify-center rounded-xl"
+          aria-label="Toggle light and dark theme"
+          title="Switch light / dark theme"
         >
-          Sign Out
+          <svg class="theme-icon-moon h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />
+          </svg>
+          <svg class="theme-icon-sun hidden h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6" />
+          </svg>
         </button>
-      </form>
-    {% endif %}
-  </div>
-</header>
-
-<!-- Main Workspace Grid -->
-<main class="grid flex-1 grid-cols-1 gap-5 lg:grid-cols-12">
-  <!-- Left Identity & Access Rail -->
-  <aside class="space-y-4 lg:col-span-4">
-    <section class="clay-card rounded-[28px] p-5 sm:p-6">
-      <p class="text-xs font-bold uppercase tracking-wider text-indigo-600">
-        Interactive Portfolio
-      </p>
-      <h2 class="mt-1.5 text-xl font-extrabold leading-snug tracking-tight text-slate-900">
-        Harshvardhan Aman
-      </h2>
-      <p class="mt-2 text-sm leading-relaxed text-slate-600">
-        Ask about his projects, technical stack, engineering decisions, or writing style.
-        Harvish cites its sources and refuses to guess when evidence isn't documented.
-      </p>
-
-      <div class="mt-5 grid grid-cols-2 gap-3">
-        <div class="clay-inset rounded-2xl p-3.5">
-          <p class="font-mono text-xl font-bold text-slate-900">{{ doc_count }}</p>
-          <p class="mt-0.5 text-[11px] font-semibold text-slate-500">Accessible Docs</p>
-        </div>
-        <div class="clay-inset rounded-2xl p-3.5">
-          <p class="font-mono text-xl font-bold text-slate-900">{{ mem_count }}</p>
-          <p class="mt-0.5 text-[11px] font-semibold text-slate-500">Active Memories</p>
-        </div>
       </div>
 
-      <div class="mt-4">
-        <p class="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-          Your Privacy Scope
-        </p>
-        <div class="flex flex-wrap gap-1.5">
+      <!-- Primary New Conversation Action -->
+      <button
+        type="button"
+        hx-post="/ui/chat/reset"
+        hx-target="#chat-stream-inner"
+        hx-swap="innerHTML"
+        class="prism-btn-soft flex w-full items-center justify-center gap-2.5 rounded-2xl px-4 py-3 text-[14px] font-medium"
+      >
+        <svg class="h-4 w-4 text-[var(--accent)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 5v14" />
+          <path d="M5 12h14" />
+        </svg>
+        <span>New conversation</span>
+      </button>
+
+      <!-- Live Knowledge Telemetry Panel -->
+      <section class="prism-panel rounded-2xl p-4">
+        <div class="flex items-center justify-between">
+          <span class="text-[12px] font-semibold uppercase tracking-[0.12em] text-[var(--ink-faint)]">
+            Knowledge Base
+          </span>
+          <span
+            class="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[var(--ink)]"
+            data-role="{{ auth.role.value }}"
+            title="Access scope: {{ auth.allowed_visibilities | map(attribute='value') | join(', ') }}"
+          >
+            <span class="h-2 w-2 rounded-full {% if auth.role.value == 'OWNER' %}bg-[var(--accent)] shadow-[0_0_8px_var(--accent)]{% elif auth.role.value == 'FRIEND' %}bg-[var(--emerald)]{% else %}bg-[var(--ink-faint)]{% endif %}"></span>
+            {{ role_label }}
+          </span>
+        </div>
+
+        <div class="mt-3.5 grid grid-cols-2 gap-2.5">
+          <div class="prism-well rounded-xl px-3.5 py-3">
+            <p class="font-display text-2xl font-bold leading-none text-[var(--ink)]">{{ doc_count }}</p>
+            <p class="mt-1.5 text-[12.5px] text-[var(--ink-muted)]">Documents</p>
+          </div>
+          <div class="prism-well rounded-xl px-3.5 py-3">
+            <p class="font-display text-2xl font-bold leading-none text-[var(--ink)]">{{ mem_count }}</p>
+            <p class="mt-1.5 text-[12.5px] text-[var(--ink-muted)]">Memories</p>
+          </div>
+        </div>
+
+        <div class="mt-3.5 flex flex-wrap gap-1.5">
           {% for tier in auth.allowed_visibilities %}
-          <span class="clay-badge-slate rounded-full px-2.5 py-0.5 font-mono text-[10px] font-semibold">
-            {{ tier.value }}
+          <span class="prism-chip-mono rounded-lg px-2.5 py-1 font-mono text-[11.5px]">
+            {{ tier.value | lower }}
           </span>
           {% endfor %}
         </div>
-      </div>
-    </section>
+      </section>
 
-    <section class="clay-card rounded-[28px] p-5">
-      <p class="text-xs font-bold uppercase tracking-wider text-slate-500">
-        Conversation Modes
-      </p>
-      <ul class="mt-3 space-y-2.5 text-xs text-slate-600">
-        <li class="flex items-start gap-2.5">
-          <span class="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-indigo-500"></span>
-          <span><strong class="text-slate-800">Factual:</strong> Grounded strictly in documents and verified memories.</span>
-        </li>
-        <li class="flex items-start gap-2.5">
-          <span class="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-amber-500"></span>
-          <span><strong class="text-slate-800">Thinking:</strong> Applies Harshvardhan's documented decision frameworks.</span>
-        </li>
-        <li class="flex items-start gap-2.5">
-          <span class="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-500"></span>
-          <span><strong class="text-slate-800">Writing:</strong> Drafts responses using his writing voice and rules.</span>
-        </li>
-      </ul>
-    </section>
+      <!-- Modes Overview -->
+      <section class="hidden space-y-3 lg:block">
+        <p class="px-1 text-[12px] font-semibold uppercase tracking-[0.12em] text-[var(--ink-faint)]">
+          Intelligence Modes
+        </p>
+        <div class="space-y-2 text-[13.5px] leading-snug">
+          <div class="prism-well rounded-xl px-3.5 py-2.5">
+            <p class="font-semibold text-[var(--ink)]">Factual</p>
+            <p class="mt-0.5 text-[12.5px] text-[var(--ink-muted)]">Verified RAG across synced docs &amp; memories.</p>
+          </div>
+          <div class="prism-well rounded-xl px-3.5 py-2.5">
+            <p class="font-semibold text-[var(--ink)]">Thinking</p>
+            <p class="mt-0.5 text-[12.5px] text-[var(--ink-muted)]">Reasons with documented architecture frameworks.</p>
+          </div>
+          <div class="prism-well rounded-xl px-3.5 py-2.5">
+            <p class="font-semibold text-[var(--ink)]">Writing</p>
+            <p class="mt-0.5 text-[12.5px] text-[var(--ink-muted)]">Drafts copy in Harshvardhan's direct voice.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Bottom Access Controls -->
+    <div class="space-y-2.5 border-t border-[var(--hairline)] pt-4">
+      {% if auth.role.value == 'PUBLIC' %}
+      <a
+        href="/api/v1/auth/google/login?next=/"
+        class="prism-btn-primary flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-2.5 text-[14px] font-semibold"
+      >
+        <span>Owner sign in</span>
+      </a>
+      <button
+        type="button"
+        id="open-friend-modal"
+        class="prism-btn-soft flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-2.5 text-[13.5px] font-medium"
+      >
+        <svg class="h-4 w-4 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="8" cy="15" r="4" />
+          <path d="M11 12l8-8M16 7l2 2M19 4l2 2" />
+        </svg>
+        <span>Enter friend code</span>
+      </button>
+      {% else %}
+        {% if auth.role.value == 'OWNER' %}
+        <a
+          href="/docs"
+          class="prism-btn-soft flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-2.5 text-[13.5px] font-medium"
+        >
+          <span>Open API console</span>
+        </a>
+        {% endif %}
+        <form method="post" action="/ui/auth/logout">
+          <button
+            type="submit"
+            class="prism-btn-soft flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-2.5 text-[13.5px] font-medium text-[var(--danger)]"
+          >
+            <span>Sign out</span>
+          </button>
+        </form>
+      {% endif %}
+    </div>
   </aside>
 
-  <!-- Right Interactive Clay Chat Card -->
-  <section class="clay-card flex min-h-[560px] flex-col rounded-[30px] p-4 sm:p-6 lg:col-span-8">
-    <!-- Chat Toolbar -->
-    <div class="mb-4 flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-200/70 pb-3.5">
-      <div class="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Chat mode">
+  <!-- Right Main AI Stage -->
+  <main class="relative flex min-h-0 flex-1 flex-col">
+    <!-- Top Floating Mode & Telemetry Bar -->
+    <header class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--hairline)] px-5 py-3.5 sm:px-8">
+      <div class="prism-well inline-flex items-center gap-1 rounded-2xl p-1" role="radiogroup" aria-label="Conversation mode">
         <button
           type="button"
-          class="clay-mode-pill is-active rounded-2xl px-3.5 py-1.5 text-xs font-bold"
+          class="prism-segment is-active rounded-xl px-4 py-1.5 text-[13.5px] font-medium"
           data-mode-select="factual"
         >
           Factual
         </button>
         <button
           type="button"
-          class="clay-mode-pill rounded-2xl px-3.5 py-1.5 text-xs font-bold"
+          class="prism-segment rounded-xl px-4 py-1.5 text-[13.5px] font-medium"
           data-mode-select="thinking"
         >
           Thinking
         </button>
         <button
           type="button"
-          class="clay-mode-pill rounded-2xl px-3.5 py-1.5 text-xs font-bold"
+          class="prism-segment rounded-xl px-4 py-1.5 text-[13.5px] font-medium"
           data-mode-select="writing"
         >
           Writing
         </button>
       </div>
 
-      <button
-        type="button"
-        hx-post="/ui/chat/reset"
-        hx-target="#chat-messages"
-        hx-swap="innerHTML"
-        class="clay-btn-soft rounded-2xl px-3 py-1.5 text-xs font-bold text-slate-600"
-      >
-        New Chat
-      </button>
-    </div>
+      <div class="flex items-center gap-3 text-[13px] text-[var(--ink-muted)]">
+        <span class="inline-flex items-center gap-2">
+          <span class="h-2 w-2 rounded-full bg-[var(--emerald)] shadow-[0_0_8px_var(--emerald)]"></span>
+          <span class="hidden sm:inline">SQL-Enforced Privacy · Online</span>
+          <span class="sm:hidden">Online</span>
+        </span>
+      </div>
+    </header>
 
     <!-- Scrollable Chat Stream -->
-    <div id="chat-messages" class="flex-1 space-y-5 overflow-y-auto pr-1">
-      {% include "partials/chat_welcome.html" %}
-    </div>
-
-    <!-- HTMX Typing Indicator -->
-    <div id="chat-loading" class="htmx-indicator mt-3 flex items-center gap-2.5 px-2 text-xs font-semibold text-indigo-700">
-      <span class="clay-dot"></span>
-      <span class="clay-dot [animation-delay:150ms]"></span>
-      <span class="clay-dot [animation-delay:300ms]"></span>
-      <span>Harvish is checking verified knowledge...</span>
-    </div>
-
-    <!-- Clay Composer Form -->
-    <form
-      id="chat-form"
-      hx-post="/ui/chat/send"
-      hx-target="#chat-messages"
-      hx-swap="beforeend"
-      hx-indicator="#chat-loading"
-      class="mt-4"
-    >
-      <input type="hidden" id="conversation-id-input" name="conversation_id" value="" />
-      <input type="hidden" id="chat-mode-input" name="mode" value="factual" />
-
-      <div class="clay-inset flex items-end gap-3 rounded-[24px] p-2.5 pl-4">
-        <textarea
-          id="chat-input"
-          name="message"
-          rows="1"
-          maxlength="2000"
-          required
-          placeholder="Ask Harvish about Harshvardhan's projects, stack, or thinking..."
-          class="max-h-36 flex-1 resize-none bg-transparent py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none"
-        ></textarea>
-        <button
-          type="submit"
-          id="chat-submit-btn"
-          class="clay-btn-primary shrink-0 rounded-2xl px-5 py-2.5 text-xs font-bold text-white"
-        >
-          Ask
-        </button>
+    <div id="chat-messages" class="flex-1 overflow-y-auto px-4 py-6 sm:px-8">
+      <div id="chat-stream-inner" class="mx-auto max-w-3xl space-y-6">
+        {% include "partials/chat_welcome.html" %}
       </div>
-      <p class="mt-2 px-2 text-[11px] text-slate-400">
-        Press <kbd class="font-mono font-semibold text-slate-500">Enter</kbd> to send ·
-        <kbd class="font-mono font-semibold text-slate-500">Shift + Enter</kbd> for a new line
-      </p>
-    </form>
-  </section>
-</main>
+    </div>
+
+    <!-- Bottom Floating Glass Composer Dock -->
+    <div class="px-4 pb-5 pt-2 sm:px-8 sm:pb-6">
+      <div class="mx-auto max-w-3xl">
+        <!-- Processing Telemetry Indicator -->
+        <div id="chat-loading" class="htmx-indicator mb-2.5 items-center gap-2.5 px-3 text-[13.5px] font-medium text-[var(--accent)]">
+          <span class="prism-pulse"></span>
+          <span>Harvish is retrieving verified context...</span>
+        </div>
+
+        <form
+          id="chat-form"
+          hx-post="/ui/chat/send"
+          hx-target="#chat-stream-inner"
+          hx-swap="beforeend"
+          hx-indicator="#chat-loading"
+        >
+          <input type="hidden" id="conversation-id-input" name="conversation_id" value="" />
+          <input type="hidden" id="chat-mode-input" name="mode" value="factual" />
+
+          <div class="prism-composer flex items-end gap-3 rounded-[26px] p-2.5 pl-5">
+            <textarea
+              id="chat-input"
+              name="message"
+              rows="1"
+              maxlength="2000"
+              required
+              placeholder="Ask Harvish anything about Harshvardhan Aman..."
+              class="max-h-40 flex-1 resize-none bg-transparent py-2.5 text-[15.5px] leading-relaxed text-[var(--ink)] placeholder:text-[var(--ink-faint)] focus:outline-none"
+            ></textarea>
+            <button
+              type="submit"
+              id="chat-submit-btn"
+              class="prism-btn-primary inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl"
+              aria-label="Send message"
+            >
+              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 19V5" />
+                <path d="M6 11l6-6 6 6" />
+              </svg>
+            </button>
+          </div>
+          <p class="mt-2.5 text-center text-[12px] text-[var(--ink-faint)]">
+            Grounded strictly in Harshvardhan's verified knowledge base · Enter to send, Shift + Enter for new line
+          </p>
+        </form>
+      </div>
+    </div>
+  </main>
+</div>
 
 <!-- Friend Invite Code Modal -->
 <div
   id="friend-modal"
-  class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/25 p-4 backdrop-blur-sm"
+  class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 p-4 backdrop-blur-md"
   aria-hidden="true"
 >
-  <div class="clay-card w-full max-w-md rounded-[30px] p-6 sm:p-7">
+  <div class="prism-panel w-full max-w-md rounded-[28px] p-7">
     <div class="flex items-center justify-between">
-      <h3 class="text-lg font-extrabold tracking-tight text-slate-900">Friend Access Code</h3>
+      <h3 class="font-display text-2xl font-bold text-[var(--ink)]">Friend Access</h3>
       <button
         type="button"
         id="close-friend-modal"
-        class="clay-btn-soft rounded-xl px-2.5 py-1 text-xs font-bold text-slate-600"
+        class="prism-btn-soft rounded-xl px-3.5 py-1.5 text-[13px] font-medium"
       >
         Close
       </button>
     </div>
-    <p class="mt-2 text-sm text-slate-600">
-      Enter an invite code from Harshvardhan to unlock <span class="font-mono text-xs font-semibold">FRIENDS</span> knowledge.
+    <p class="mt-2.5 text-[14.5px] leading-relaxed text-[var(--ink-muted)]">
+      Enter an invite code from Harshvardhan to unlock friend-tier notes and memories.
     </p>
 
     <form
       hx-post="/ui/auth/friend"
       hx-target="#friend-modal-error"
       hx-swap="innerHTML"
-      class="mt-4 space-y-3.5"
+      class="mt-5 space-y-4"
     >
-      <div class="clay-inset rounded-2xl px-4 py-2.5">
+      <div class="prism-well rounded-2xl px-4 py-3.5">
         <input
           type="text"
           name="code"
           required
           autocomplete="off"
           placeholder="HRV-XXXX-XXXX-XXXX"
-          class="w-full bg-transparent font-mono text-sm uppercase tracking-wider text-slate-800 placeholder:text-slate-400 focus:outline-none"
+          class="w-full bg-transparent font-mono text-[15px] uppercase tracking-wider text-[var(--ink)] placeholder:text-[var(--ink-faint)] focus:outline-none"
         />
       </div>
       <div id="friend-modal-error"></div>
       <button
         type="submit"
-        class="clay-btn-primary w-full rounded-2xl py-3 text-xs font-bold text-white"
+        class="prism-btn-primary w-full rounded-2xl py-3 text-[14.5px] font-semibold"
       >
-        Unlock Friend Access
+        Unlock access
       </button>
     </form>
   </div>

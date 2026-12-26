@@ -23,6 +23,7 @@ from app.memory.conversations import (
     log_chat_turn,
 )
 from app.rag.pipeline import ChatMode, answer_question
+from app.web.markdown import render_safe_markdown
 
 WEB_DIR = Path(__file__).resolve().parent
 TEMPLATES_DIR = WEB_DIR / "templates"
@@ -31,32 +32,41 @@ STATIC_DIR = WEB_DIR / "static"
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 router = APIRouter(include_in_schema=False)
 
+ROLE_LABELS = {
+    "PUBLIC": "Guest",
+    "FRIEND": "Friend",
+    "OWNER": "Owner",
+}
+
 STARTER_PROMPTS = [
     {
-        "label": "Who is Harshvardhan?",
+        "label": "Background & resume",
         "prompt": "Tell me about Harshvardhan Aman based on his resume and background.",
         "mode": "factual",
     },
     {
-        "label": "Harvish Tech Stack",
+        "label": "How Harvish is built",
         "prompt": "What database, vector extension, and architecture does Harvish use?",
         "mode": "factual",
     },
     {
-        "label": "Engineering Thinking",
+        "label": "Backend design approach",
         "prompt": "How would Harshvardhan design a new side project backend from scratch?",
         "mode": "thinking",
     },
     {
-        "label": "Write in His Voice",
-        "prompt": "Write a crisp 2-sentence introduction about Harvish in Harshvardhan's style.",
+        "label": "Draft a short bio",
+        "prompt": (
+            "Write a concise two-sentence introduction about Harvish "
+            "in Harshvardhan's voice."
+        ),
         "mode": "writing",
     },
 ]
 
 
 def mount_web_ui(app: FastAPI) -> None:
-    """Attach static Claymorphism assets and Jinja2/HTMX routes to FastAPI."""
+    """Attach static assets and server-rendered Jinja2/HTMX routes to FastAPI."""
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
     app.include_router(router)
 
@@ -84,15 +94,17 @@ def home(
     auth: AuthContext = Depends(get_current_auth),
     db: Session = Depends(get_db),
 ) -> HTMLResponse:
-    """Render Harvish's Claymorphism interactive portfolio and chat workspace."""
+    """Render Harvish's interactive portfolio and conversation workspace."""
     settings = get_settings()
     doc_count, mem_count = _visible_counts(db, auth)
+    role_code = auth.role.value
     return templates.TemplateResponse(
         request=request,
         name="index.html",
         context={
             "app_name": settings.app_name,
             "auth": auth,
+            "role_label": ROLE_LABELS.get(role_code, "Guest"),
             "prompt_version": settings.harvish_prompt_version,
             "doc_count": doc_count,
             "mem_count": mem_count,
@@ -111,14 +123,14 @@ def ui_chat_send(
     db: Session = Depends(get_db),
     provider: AIProvider = Depends(get_ai_provider),
 ) -> HTMLResponse:
-    """Handle an HTMX chat submission and return rendered Claymorphism bubbles."""
+    """Handle an HTMX chat submission and return rendered conversation bubbles."""
     cleaned = message.strip()
     if not cleaned:
         return templates.TemplateResponse(
             request=request,
             name="partials/chat_turn.html",
             context={
-                "error_message": "Please type a question before sending.",
+                "error_message": "Type a question first.",
                 "conversation_id": conversation_id.strip(),
             },
         )
@@ -128,7 +140,7 @@ def ui_chat_send(
             request=request,
             name="partials/chat_turn.html",
             context={
-                "error_message": "Messages are capped at 2,000 characters.",
+                "error_message": "Messages are limited to 2,000 characters.",
                 "conversation_id": conversation_id.strip(),
             },
         )
@@ -147,7 +159,7 @@ def ui_chat_send(
                 request=request,
                 name="partials/chat_turn.html",
                 context={
-                    "error_message": "Conversation link expired. Click New Chat to restart.",
+                    "error_message": "This thread expired. Start a new chat to continue.",
                     "conversation_id": "",
                 },
             )
@@ -189,7 +201,7 @@ def ui_chat_send(
         name="partials/chat_turn.html",
         context={
             "user_message": cleaned,
-            "reply": result.reply,
+            "reply_html": render_safe_markdown(result.reply),
             "sources": result.sources,
             "grounded": result.grounded,
             "mode": result.mode,
@@ -217,13 +229,13 @@ def ui_friend_login(
     code: str = Form(default=""),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Redeem a Friend invite code from the Claymorphism modal."""
+    """Redeem a Friend invite code from the access modal."""
     cleaned = code.strip()
     if len(cleaned) < 4:
         return templates.TemplateResponse(
             request=request,
             name="partials/friend_error.html",
-            context={"message": "Please enter a valid Friend invite code."},
+            context={"message": "Enter a valid invite code."},
         )
 
     settings = get_settings()

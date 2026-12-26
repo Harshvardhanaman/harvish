@@ -13,6 +13,7 @@ from app.core.config import get_settings
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
+from app.web.markdown import render_safe_markdown
 
 
 class FakeOAuthClient(OAuthClient):
@@ -20,7 +21,7 @@ class FakeOAuthClient(OAuthClient):
         self.email = email
 
     def build_login_url(self, state: str) -> str:
-        return f"https://accounts.google.com/fake?state={state}"
+        return f"[https://accounts.google.com/fake?state=](https://accounts.google.com/fake?state=){state}"
 
     def exchange_code_for_email(self, code: str) -> tuple[str, bool]:
         return self.email, True
@@ -33,7 +34,7 @@ class WebTestAIProvider(AIProvider):
     embedding_dimensions = 768
 
     def generate(self, prompt: str, system_instruction: str | None = None) -> str:
-        return "Harshvardhan builds backend APIs with FastAPI."
+        return "Harshvardhan builds **FastAPI** backends:\n\n- Clean Python\n- `pgvector`"
 
     def embed(
         self,
@@ -91,22 +92,36 @@ def _login_owner(client: TestClient) -> None:
     assert res.status_code == 200
 
 
-def test_home_renders_claymorphism_ui_and_static_assets(web_env: None) -> None:
+def test_home_renders_studio_ui_dark_mode_and_assets(web_env: None) -> None:
     client = TestClient(app)
 
     home = client.get("/")
     assert home.status_code == 200
     assert "Harvish" in home.text
-    assert "PUBLIC ACCESS" in home.text
+    assert 'data-role="PUBLIC"' in home.text
+    assert 'id="theme-toggle"' in home.text
     assert "/static/css/clay.css" in home.text
     assert 'hx-post="/ui/chat/send"' in home.text
 
     css = client.get("/static/css/clay.css")
     assert css.status_code == 200
-    assert ".clay-card" in css.text
+    assert "html.dark" in css.text
 
 
-def test_htmx_chat_renders_citations_and_escapes_xss(web_env: None) -> None:
+def test_safe_markdown_formats_and_blocks_xss() -> None:
+    rendered = str(
+        render_safe_markdown(
+            "### Stack\n\nUses **FastAPI** and `pgvector`.\n\n- Safe <script>alert(1)</script>"
+        )
+    )
+    assert "<h4>Stack</h4>" in rendered
+    assert "<strong>FastAPI</strong>" in rendered
+    assert '<code class="md-code">pgvector</code>' in rendered
+    assert "<script>" not in rendered
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in rendered
+
+
+def test_htmx_chat_renders_markdown_citations_and_escapes_xss(web_env: None) -> None:
     owner_client = TestClient(app)
     _login_owner(owner_client)
     owner_client.post(
@@ -120,19 +135,18 @@ def test_htmx_chat_renders_citations_and_escapes_xss(web_env: None) -> None:
     )
 
     public_client = TestClient(app)
-    # 1. Grounded public question renders citation chip and OOB conversation_id.
     reply = public_client.post(
         "/ui/chat/send",
         data={"message": "Does he use FastAPI? <script>alert(1)</script>", "mode": "factual"},
     )
     assert reply.status_code == 200
+    assert "<strong>FastAPI</strong>" in reply.text
+    assert '<code class="md-code">pgvector</code>' in reply.text
     assert "Harshvardhan — Memory: Fact (API Framework)" in reply.text
     assert 'hx-swap-oob="true"' in reply.text
-    # Raw <script> tag MUST be HTML-escaped by Jinja2 autoescape.
     assert "<script>alert(1)</script>" not in reply.text
     assert "&lt;script&gt;alert(1)&lt;/script&gt;" in reply.text
 
-    # 2. Reset returns the welcome state and clears conversation_id.
     reset = public_client.post("/ui/chat/reset")
     assert reset.status_code == 200
     assert 'id="welcome-state"' in reset.text
@@ -154,7 +168,7 @@ def test_ui_friend_modal_and_owner_oauth_redirect(web_env: None) -> None:
     assert callback.headers["location"] == "/"
 
     owner_home = owner_client.get("/")
-    assert "OWNER ACCESS" in owner_home.text
+    assert 'data-role="OWNER"' in owner_home.text
 
     # 2. Open redirects like //evil.com MUST be ignored (falls back to JSON response).
     evil_client = TestClient(app)
@@ -185,9 +199,9 @@ def test_ui_friend_modal_and_owner_oauth_redirect(web_env: None) -> None:
     good = friend_client.post("/ui/auth/friend", data={"code": raw_code})
     assert good.status_code == 200
     assert good.headers["hx-redirect"] == "/"
-    assert "FRIEND ACCESS" in friend_client.get("/").text
+    assert 'data-role="FRIEND"' in friend_client.get("/").text
 
     # 4. UI logout revokes session and redirects to / as PUBLIC.
     out = friend_client.post("/ui/auth/logout", follow_redirects=False)
     assert out.status_code == 303
-    assert "PUBLIC ACCESS" in friend_client.get("/").text
+    assert 'data-role="PUBLIC"' in friend_client.get("/").text

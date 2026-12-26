@@ -8,38 +8,42 @@
 />
 {% endif %}
 
-<div id="welcome-state" class="clay-inset rounded-[26px] p-6 sm:p-7">
-  <div class="flex items-start gap-3.5">
-    <div class="clay-orb flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-base font-extrabold text-white">
-      H
-    </div>
-    <div class="space-y-2">
-      <p class="text-sm font-bold tracking-tight text-slate-900">
-        Ask Harvish anything about Harshvardhan Aman
-      </p>
-      <p class="text-sm leading-relaxed text-slate-600">
-        Every factual answer is grounded strictly in Harshvardhan's synced documents and verified memories,
-        with clean source citations and database-enforced privacy boundaries.
-      </p>
-    </div>
+<div id="welcome-state" class="flex flex-col items-center py-4 text-center sm:py-8">
+  <!-- 3D Perspective Holographic Core Stage -->
+  <div class="prism-stage relative mb-5 flex h-[230px] w-[230px] items-center justify-center sm:h-[260px] sm:w-[260px]">
+    <div class="prism-floor-grid" aria-hidden="true"></div>
+    <canvas id="jarvis-core" class="relative z-10 h-full w-full" aria-label="Interactive 3D Harvish neural core"></canvas>
   </div>
 
-  <div class="mt-5">
-    <p class="mb-2.5 text-xs font-semibold uppercase tracking-wider text-slate-500">
-      Try a starter question
-    </p>
-    <div class="flex flex-wrap gap-2.5">
-      {% for item in starter_prompts %}
-      <button
-        type="button"
-        class="clay-chip rounded-2xl px-3.5 py-2 text-left text-xs font-semibold text-slate-700"
-        data-starter-prompt="{{ item.prompt }}"
-        data-starter-mode="{{ item.mode }}"
-      >
-        <span class="mr-1.5 inline-block h-2 w-2 rounded-full {% if item.mode == 'thinking' %}bg-amber-400{% elif item.mode == 'writing' %}bg-emerald-400{% else %}bg-indigo-400{% endif %}"></span>
-        {{ item.label }}
-      </button>
-      {% endfor %}
-    </div>
+  <h2 class="font-display prism-headline text-3xl font-bold tracking-tight sm:text-[42px] sm:leading-[1.12]">
+    Ask Harvish.
+  </h2>
+  <p class="mt-3 max-w-xl text-[15.5px] leading-relaxed text-[var(--ink-muted)] sm:text-[16px]">
+    Personal AI representative of Harshvardhan Aman — grounded in synced documents,
+    curated memories, and documented engineering thinking.
+  </p>
+
+  <!-- 3D Perspective Tilt Prompt Cards -->
+  <div class="mt-8 grid w-full grid-cols-1 gap-3.5 text-left sm:grid-cols-2">
+    {% for item in starter_prompts %}
+    <button
+      type="button"
+      data-tilt-card
+      class="prism-tilt-card group flex items-center justify-between gap-4 rounded-2xl px-5 py-4"
+      data-starter-prompt="{{ item.prompt }}"
+      data-starter-mode="{{ item.mode }}"
+    >
+      <div class="min-w-0">
+        <p class="text-[15px] font-semibold text-[var(--ink)]">{{ item.label }}</p>
+        <p class="mt-1 font-mono text-[12px] uppercase tracking-wider text-[var(--accent)]">
+          {{ item.mode }}
+        </p>
+      </div>
+      <svg class="h-5 w-5 shrink-0 text-[var(--ink-faint)] transition-transform duration-200 group-hover:translate-x-1 group-hover:text-[var(--accent)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M5 12h14" />
+        <path d="M13 6l6 6-6 6" />
+      </svg>
+    </button>
+    {% endfor %}
   </div>
 </div>

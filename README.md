@@ -9,7 +9,7 @@ Harvish answers questions about Harshvardhan's background, skills, projects, thi
 ## Architecture (Python-First Monolith)
 
 - **Backend:** Python 3.15 + FastAPI + Uvicorn + Pydantic v2
-- **Frontend:** Jinja2 + HTMX + Tailwind CSS + tactile Claymorphism UI (`GET /`)
+- **Frontend:** Jinja2 + HTMX + Tailwind CSS + editorial Light/Dark Claymorphism UI (`GET /`) + XSS-safe Markdown rendering
 - **Database & Vector Search:** Neon PostgreSQL + `pgvector` (SQLAlchemy 2 + Alembic)
 - **RAG Pipeline:** Custom Python chunking, Gemini embeddings (`gemini-embedding-001`, 768d), SQL permission filtering, source citations & honest unknown fallback
 - **Memory & Logs:** Owner-controlled long-term memories (`pgvector`) + role-isolated multi-turn conversation logs & unanswered-question gap queue
@@ -36,11 +36,11 @@ harvish/
 │   ├── profiles/        # Owner-curated Thinking & Writing Style profiles
 │   ├── persona/         # Versioned Harvish prompts (v1, v2) & path-safe loader
 │   ├── rag/             # Chunker, embedding indexer, vector search & multi-mode RAG
-│   ├── web/             # Claymorphism Jinja2 templates, HTMX routes, CSS & JS
+│   ├── web/             # Editorial Light/Dark Claymorphism UI, HTMX routes & safe Markdown
 │   └── api/v1/          # Versioned API endpoints (/health, /auth, /chat, /knowledge, /memory, /conversations, /profiles)
 ├── scripts/             # CLI helpers (Drive sync, local file ingest, RAG evaluator)
 ├── docs/                # Architecture notes and RAG evaluation dataset
-├── tests/               # Offline automated tests (web UI, auth, privacy, memory, profiles, Drive, RAG)
+├── tests/               # Offline automated tests (web UI, Markdown, auth, privacy, memory, profiles, Drive, RAG)
 ├── alembic.ini          # Alembic runner configuration (no secrets)
 ├── pyproject.toml       # Dependencies, Ruff linter, and Pytest config
 ├── .env.example         # Safe environment variable template
@@ -50,7 +50,7 @@ harvish/
 ## Local Setup (Windows PowerShell)
 
 ```powershell
-git clone [https://github.com/Harshvardhanaman/harvish.git](https://github.com/Harshvardhanaman/harvish.git)
+git clone https://github.com/Harshvardhanaman/harvish.git
 cd harvish
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
@@ -71,7 +71,7 @@ alembic upgrade head
 # Sync and embed your Harvish/ Google Drive folder into Neon pgvector
 python scripts/sync_drive.py
 
-# Start the local development server (open [http://127.0.0.1:8000/](http://127.0.0.1:8000/) in your browser)
+# Start the local development server (open http://127.0.0.1:8000/ in your browser)
 uvicorn app.main:app --reload
 
 # Run RAG retrieval quality evaluation against live Neon + Gemini
@@ -100,5 +100,5 @@ ruff check .
 - [x] **Phase 11 & 12:** Google Owner Auth, Friend Invite Codes & 4-Tier SQL Privacy
 - [x] **Phase 13:** Controlled Long-Term Memory & Conversation Logging
 - [x] **Phase 14 & 15:** Thinking & Writing Style Profiles (`v2` Persona & Multi-Mode Chat)
-- [x] **Phase 16:** Claymorphism Web UI (Jinja2 + HTMX + Tailwind CSS + Interactive Chat)
-- [ ] **Phase 17:** Real-Time SSE Streaming Responses & Markdown Rendering
+- [x] **Phase 16:** Human-Crafted Claymorphism Studio UI, Dark Mode & Safe Markdown
+- [ ] **Phase 17:** 3D Interactive Voice Persona (Three.js + Web Speech Voice Commands)
