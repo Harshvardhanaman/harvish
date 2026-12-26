@@ -64,6 +64,16 @@ class KnowledgeCategory(StrEnum):
     MEMORIES = "memories"
 
 
+class MemoryType(StrEnum):
+    """Controlled long-term memory types curated explicitly by the Owner."""
+
+    FACT = "fact"
+    PREFERENCE = "preference"
+    DECISION = "decision"
+    STYLE = "style"
+    CORRECTION = "correction"
+
+
 class Document(TimestampMixin, Base):
     """Source document stored in Harvish's knowledge base."""
 
@@ -168,3 +178,96 @@ class UserSession(TimestampMixin, Base):
     )
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class MemoryItem(TimestampMixin, Base):
+    """Owner-curated long-term memory searchable by meaning with SQL privacy enforcement."""
+
+    __tablename__ = "memories"
+    __table_args__ = (
+        CheckConstraint(
+            "visibility IN ('PUBLIC', 'FRIENDS', 'PRIVATE', 'SECRET')",
+            name="ck_memories_visibility",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    memory_type: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
+    # Fail-closed default: new memories stay PRIVATE unless explicitly marked PUBLIC/FRIENDS.
+    visibility: Mapped[str] = mapped_column(
+        String(16),
+        nullable=False,
+        default=Visibility.PRIVATE.value,
+        index=True,
+    )
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    is_active: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=True,
+        server_default=text("true"),
+        index=True,
+    )
+    embedding: Mapped[list[float]] = mapped_column(
+        Vector(EMBEDDING_DIMENSIONS).with_variant(JSON(), "sqlite"),
+        nullable=False,
+    )
+
+
+class Conversation(TimestampMixin, Base):
+    """Logged chat thread isolated by caller role and session."""
+
+    __tablename__ = "conversations"
+    __table_args__ = (
+        CheckConstraint("role IN ('PUBLIC', 'FRIEND', 'OWNER')", name="ck_conversations_role"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    role: Mapped[str] = mapped_column(String(16), nullable=False, index=True)
+    subject: Mapped[str] = mapped_column(String(255), nullable=False)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    session_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid,
+        ForeignKey("user_sessions.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+
+    messages: Mapped[list["ConversationMessage"]] = relationship(
+        back_populates="conversation",
+        cascade="all, delete-orphan",
+        order_by="ConversationMessage.sequence_number",
+    )
+
+
+class ConversationMessage(TimestampMixin, Base):
+    """Single user question or Harvish reply stored inside a Conversation."""
+
+    __tablename__ = "conversation_messages"
+    __table_args__ = (
+        CheckConstraint("sender IN ('user', 'assistant')", name="ck_conv_messages_sender"),
+        UniqueConstraint("conversation_id", "sequence_number", name="uq_conv_messages_seq"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    conversation_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid,
+        ForeignKey("conversations.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    sequence_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    sender: Mapped[str] = mapped_column(String(16), nullable=False)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    # True/False on assistant replies (powers the unanswered-questions queue); None on user turns.
+    grounded: Mapped[bool | None] = mapped_column(Boolean, nullable=True, index=True)
+    prompt_version: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    sources_json: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSON,
+        nullable=False,
+        default=list,
+        server_default=text("'[]'"),
+    )
+
+    conversation: Mapped[Conversation] = relationship(back_populates="messages")

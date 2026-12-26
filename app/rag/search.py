@@ -20,7 +20,8 @@ class SearchHit:
     similarity: float
 
 
-def _cosine_similarity(a: list[float], b: list[float]) -> float:
+def cosine_similarity(a: list[float], b: list[float]) -> float:
+    """Compute cosine similarity between two equal-length vectors."""
     dot = sum(x * y for x, y in zip(a, b, strict=True))
     norm_a = math.sqrt(sum(x * x for x in a))
     norm_b = math.sqrt(sum(y * y for y in b))
@@ -49,6 +50,7 @@ def search_chunks(
     category: KnowledgeCategory | None = None,
     top_k: int = 5,
     min_similarity: float = 0.0,
+    query_vector: list[float] | None = None,
 ) -> list[SearchHit]:
     """Retrieve top matching chunks with visibility enforced inside SQL."""
     # Fail-closed: default to PUBLIC only; an empty list returns nothing.
@@ -58,7 +60,11 @@ def search_chunks(
     if not allowed:
         return []
 
-    query_vec = provider.embed([query], task_type="RETRIEVAL_QUERY")[0]
+    query_vec = (
+        query_vector
+        if query_vector is not None
+        else provider.embed([query], task_type="RETRIEVAL_QUERY")[0]
+    )
     dialect = db.get_bind().dialect.name
 
     if dialect == "postgresql":
@@ -90,7 +96,7 @@ def search_chunks(
 
     hits = []
     for chunk, doc in db.execute(stmt).all():
-        similarity = _cosine_similarity(query_vec, list(chunk.embedding))
+        similarity = cosine_similarity(query_vec, list(chunk.embedding))
         if similarity >= min_similarity:
             hits.append(_to_hit(chunk, doc, similarity))
 

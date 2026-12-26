@@ -1,3 +1,5 @@
+import uuid
+
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.orm import Session
@@ -7,15 +9,21 @@ from app.ai.factory import get_ai_provider
 from app.auth.dependencies import AuthContext, get_current_auth
 from app.core.config import get_settings
 from app.db.session import get_db
+from app.memory.conversations import (
+    get_or_create_conversation,
+    get_recent_history,
+    log_chat_turn,
+)
 from app.rag.pipeline import answer_question
 
 router = APIRouter(tags=["chat"])
 
 
 class ChatRequest(BaseModel):
-    """Incoming user message with a hard length cap to protect API quota."""
+    """Incoming user message with optional conversation_id for multi-turn chat."""
 
     message: str = Field(..., min_length=1, max_length=2000)
+    conversation_id: uuid.UUID | None = None
 
     @field_validator("message")
     @classmethod
@@ -35,6 +43,7 @@ class SourceItem(BaseModel):
 
 
 class ChatResponse(BaseModel):
+    conversation_id: uuid.UUID
     reply: str
     sources: list[SourceItem]
     grounded: bool
@@ -51,19 +60,31 @@ def chat(
     db: Session = Depends(get_db),
     provider: AIProvider = Depends(get_ai_provider),
 ) -> ChatResponse:
-    """Answer questions using role-filtered SQL RAG and Harvish's versioned persona."""
+    """Answer using role-filtered docs + memories and log every turn to PostgreSQL."""
     settings = get_settings()
+    conversation = get_or_create_conversation(
+        db=db,
+        auth=auth,
+        conversation_id=payload.conversation_id,
+        first_message=payload.message,
+    )
+    history = get_recent_history(db=db, conversation_id=conversation.id, limit=6)
+
     result = answer_question(
         db=db,
         provider=provider,
         question=payload.message,
-        # Enforced inside PostgreSQL BEFORE any chunk ever reaches the LLM.
+        # Enforced inside PostgreSQL BEFORE any chunk or memory reaches the LLM.
         allowed_visibilities=auth.allowed_visibilities,
         top_k=settings.rag_top_k,
         min_similarity=settings.rag_min_similarity,
         prompt_version=settings.harvish_prompt_version,
+        history=history,
     )
+    log_chat_turn(db=db, conversation=conversation, question=payload.message, result=result)
+
     return ChatResponse(
+        conversation_id=conversation.id,
         reply=result.reply,
         sources=[SourceItem(**src.__dict__) for src in result.sources],
         grounded=result.grounded,
