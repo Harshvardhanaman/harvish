@@ -74,6 +74,13 @@ class MemoryType(StrEnum):
     CORRECTION = "correction"
 
 
+class StyleProfileType(StrEnum):
+    """Structured reasoning or writing style profile curated by the Owner."""
+
+    THINKING = "thinking"
+    WRITING = "writing"
+
+
 class Document(TimestampMixin, Base):
     """Source document stored in Harvish's knowledge base."""
 
@@ -271,3 +278,56 @@ class ConversationMessage(TimestampMixin, Base):
     )
 
     conversation: Mapped[Conversation] = relationship(back_populates="messages")
+
+
+class StyleProfile(TimestampMixin, Base):
+    """Owner-curated Thinking or Writing Style profile with SQL privacy enforcement."""
+
+    __tablename__ = "style_profiles"
+    __table_args__ = (
+        CheckConstraint(
+            "profile_type IN ('thinking', 'writing')",
+            name="ck_style_profiles_type",
+        ),
+        CheckConstraint(
+            "visibility IN ('PUBLIC', 'FRIENDS', 'PRIVATE', 'SECRET')",
+            name="ck_style_profiles_visibility",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    profile_type: Mapped[str] = mapped_column(String(16), nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(150), nullable=False)
+    # Fail-closed default: profiles stay PRIVATE until explicitly opened to FRIENDS or PUBLIC.
+    visibility: Mapped[str] = mapped_column(
+        String(16),
+        nullable=False,
+        default=Visibility.PRIVATE.value,
+        index=True,
+    )
+    summary: Mapped[str] = mapped_column(Text, nullable=False)
+    principles_json: Mapped[list[str]] = mapped_column(
+        JSON,
+        nullable=False,
+        default=list,
+        server_default=text("'[]'"),
+    )
+    samples_json: Mapped[list[str]] = mapped_column(
+        JSON,
+        nullable=False,
+        default=list,
+        server_default=text("'[]'"),
+    )
+    do_not_rules_json: Mapped[list[str]] = mapped_column(
+        JSON,
+        nullable=False,
+        default=list,
+        server_default=text("'[]'"),
+    )
+    is_active: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=True,
+        server_default=text("true"),
+        index=True,
+    )

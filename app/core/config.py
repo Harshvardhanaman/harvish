@@ -17,7 +17,7 @@ class Settings(BaseSettings):
     embedding_dimensions: int = 768
     rag_top_k: int = 4
     rag_min_similarity: float = 0.68
-    harvish_prompt_version: str = "v1"
+    harvish_prompt_version: str = "v2"
     harvish_drive_folder_id: str = ""
     harvish_drive_credentials_path: str = "credentials.json"
     # Optional inline JSON string used on cloud hosts where no key file sits on disk.

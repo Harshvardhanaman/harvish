@@ -14,16 +14,17 @@ from app.memory.conversations import (
     get_recent_history,
     log_chat_turn,
 )
-from app.rag.pipeline import answer_question
+from app.rag.pipeline import ChatMode, answer_question
 
 router = APIRouter(tags=["chat"])
 
 
 class ChatRequest(BaseModel):
-    """Incoming user message with optional conversation_id for multi-turn chat."""
+    """Incoming user message with optional conversation_id and interaction mode."""
 
     message: str = Field(..., min_length=1, max_length=2000)
     conversation_id: uuid.UUID | None = None
+    mode: ChatMode = ChatMode.FACTUAL
 
     @field_validator("message")
     @classmethod
@@ -48,6 +49,7 @@ class ChatResponse(BaseModel):
     sources: list[SourceItem]
     grounded: bool
     role: str
+    mode: str
     provider: str
     model: str
     prompt_version: str
@@ -60,7 +62,7 @@ def chat(
     db: Session = Depends(get_db),
     provider: AIProvider = Depends(get_ai_provider),
 ) -> ChatResponse:
-    """Answer using role-filtered docs + memories and log every turn to PostgreSQL."""
+    """Answer using role-filtered docs, memories, and style profiles, and log every turn."""
     settings = get_settings()
     conversation = get_or_create_conversation(
         db=db,
@@ -74,12 +76,13 @@ def chat(
         db=db,
         provider=provider,
         question=payload.message,
-        # Enforced inside PostgreSQL BEFORE any chunk or memory reaches the LLM.
+        # Enforced inside PostgreSQL BEFORE any chunk, memory, or profile reaches the LLM.
         allowed_visibilities=auth.allowed_visibilities,
         top_k=settings.rag_top_k,
         min_similarity=settings.rag_min_similarity,
         prompt_version=settings.harvish_prompt_version,
         history=history,
+        mode=payload.mode,
     )
     log_chat_turn(db=db, conversation=conversation, question=payload.message, result=result)
 
@@ -89,6 +92,7 @@ def chat(
         sources=[SourceItem(**src.__dict__) for src in result.sources],
         grounded=result.grounded,
         role=auth.role.value,
+        mode=result.mode,
         provider=result.provider,
         model=result.model,
         prompt_version=result.prompt_version,

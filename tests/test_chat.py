@@ -113,7 +113,8 @@ def test_chat_answers_from_public_rag_with_citations(fake_provider: RecordingAIP
     body = response.json()
     assert body["grounded"] is True
     assert body["role"] == "PUBLIC"
-    assert body["prompt_version"] == "v1"
+    assert body["mode"] == "factual"
+    assert body["prompt_version"] == "v2"
     assert body["reply"] == "Harshvardhan uses Python and FastAPI."
     assert body["sources"] == [
         {
@@ -145,7 +146,8 @@ def test_chat_returns_unknown_fallback_and_blocks_private_docs(
     body = response.json()
     assert body["grounded"] is False
     assert body["role"] == "PUBLIC"
-    assert body["prompt_version"] == "v1"
+    assert body["mode"] == "factual"
+    assert body["prompt_version"] == "v2"
     assert body["reply"] == UNKNOWN_REPLY
     assert body["sources"] == []
     # No LLM call should be spent when zero authorized chunks match.
