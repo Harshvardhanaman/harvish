@@ -1,8 +1,11 @@
 import uuid
 
 from fastapi import APIRouter, Depends, Response
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
+from app.ai.base import AIProvider
+from app.ai.factory import get_ai_provider
 from app.core.config import get_settings
 from app.core.errors import AppError
 from app.db.models import KnowledgeCategory, Visibility
@@ -14,6 +17,8 @@ from app.knowledge.schemas import (
     DocumentIngestResponse,
     DocumentSummary,
 )
+from app.rag.indexer import index_document
+from app.rag.search import search_chunks
 
 
 def require_dev_admin() -> None:
@@ -27,13 +32,36 @@ def require_dev_admin() -> None:
 
 
 router = APIRouter(
-    prefix="/knowledge/documents",
+    prefix="/knowledge",
     tags=["knowledge"],
     dependencies=[Depends(require_dev_admin)],
 )
 
 
-@router.post("", response_model=DocumentIngestResponse)
+class IndexResponse(BaseModel):
+    document_id: uuid.UUID
+    chunks_indexed: int
+
+
+class SearchRequest(BaseModel):
+    query: str = Field(..., min_length=1, max_length=1000)
+    category: KnowledgeCategory | None = None
+    allowed_visibilities: list[Visibility] = Field(default_factory=lambda: [Visibility.PUBLIC])
+    top_k: int = Field(default=5, ge=1, le=20)
+    min_similarity: float = Field(default=0.0, ge=0.0, le=1.0)
+
+
+class SearchResultItem(BaseModel):
+    document_id: uuid.UUID
+    document_title: str
+    category: str
+    visibility: str
+    chunk_index: int
+    content: str
+    similarity: float
+
+
+@router.post("/documents", response_model=DocumentIngestResponse)
 def ingest_document(
     payload: DocumentIngestRequest,
     db: Session = Depends(get_db),
@@ -43,7 +71,7 @@ def ingest_document(
     return DocumentIngestResponse(status=status, document=service.to_summary(doc))
 
 
-@router.get("", response_model=list[DocumentSummary])
+@router.get("/documents", response_model=list[DocumentSummary])
 def list_documents(
     category: KnowledgeCategory | None = None,
     visibility: Visibility | None = None,
@@ -54,14 +82,45 @@ def list_documents(
     return [service.to_summary(doc) for doc in docs]
 
 
-@router.get("/{doc_id}", response_model=DocumentDetail)
+@router.get("/documents/{doc_id}", response_model=DocumentDetail)
 def get_document(doc_id: uuid.UUID, db: Session = Depends(get_db)) -> DocumentDetail:
     """Retrieve one full document by its ID."""
     return service.to_detail(service.get_document(db, doc_id))
 
 
-@router.delete("/{doc_id}", status_code=204)
+@router.delete("/documents/{doc_id}", status_code=204)
 def delete_document(doc_id: uuid.UUID, db: Session = Depends(get_db)) -> Response:
-    """Delete a document from the knowledge base."""
+    """Delete a document (and cascade-delete its chunks) from the knowledge base."""
     service.delete_document(db, doc_id)
     return Response(status_code=204)
+
+
+@router.post("/documents/{doc_id}/index", response_model=IndexResponse)
+def index_document_endpoint(
+    doc_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    provider: AIProvider = Depends(get_ai_provider),
+) -> IndexResponse:
+    """Chunk and embed a stored document into pgvector."""
+    doc = service.get_document(db, doc_id)
+    count = index_document(db, doc, provider)
+    return IndexResponse(document_id=doc.id, chunks_indexed=count)
+
+
+@router.post("/search", response_model=list[SearchResultItem])
+def search_knowledge(
+    payload: SearchRequest,
+    db: Session = Depends(get_db),
+    provider: AIProvider = Depends(get_ai_provider),
+) -> list[SearchResultItem]:
+    """Run permission-filtered vector similarity search across indexed chunks."""
+    hits = search_chunks(
+        db=db,
+        provider=provider,
+        query=payload.query.strip(),
+        allowed_visibilities=payload.allowed_visibilities,
+        category=payload.category,
+        top_k=payload.top_k,
+        min_similarity=payload.min_similarity,
+    )
+    return [SearchResultItem(**hit.__dict__) for hit in hits]

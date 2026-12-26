@@ -11,7 +11,7 @@ Harvish answers questions about Harshvardhan's background, skills, projects, thi
 - **Backend:** Python 3.15 + FastAPI + Uvicorn + Pydantic v2
 - **Frontend:** Jinja2 + HTMX + Tailwind CSS + Claymorphism UI + SSE streaming
 - **Database & Vector Search:** Neon PostgreSQL + `pgvector` (SQLAlchemy 2 + Alembic)
-- **RAG Pipeline:** Custom Python ingestion, chunking, and permission-filtered retrieval
+- **RAG Pipeline:** Custom Python chunking, Gemini embeddings (`gemini-embedding-001`, 768d), and permission-filtered vector search
 - **AI Provider:** Modular `AIProvider` interface starting with Gemini API (`google-genai`)
 - **Knowledge Source:** Scoped Google Drive (`Harvish/` folder only)
 
@@ -23,13 +23,14 @@ harvish/
 ├── app/
 │   ├── main.py          # FastAPI app factory, CORS, and middleware
 │   ├── core/            # Settings (.env), logging, and global JSON error handlers
-│   ├── db/              # SQLAlchemy engine, sessions, and database models
+│   ├── db/              # SQLAlchemy engine, sessions, documents & pgvector chunks
 │   ├── ai/              # Vendor-agnostic AIProvider interface & GeminiProvider
 │   ├── knowledge/       # Document cleaning, deduplication, versioning & CRUD
+│   ├── rag/             # Paragraph chunker, embedding indexer & SQL-filtered search
 │   └── api/v1/          # Versioned API endpoints (/health, /chat, /knowledge)
-├── scripts/             # CLI helpers (e.g., local .md/.txt ingestion)
+├── scripts/             # CLI helpers (local .md/.txt ingestion & indexing)
 ├── docs/                # Architecture notes and evaluation datasets
-├── tests/               # Offline automated unit, API, and security tests
+├── tests/               # Offline automated unit, RAG privacy, and API tests
 ├── alembic.ini          # Alembic runner configuration (no secrets)
 ├── pyproject.toml       # Dependencies, Ruff linter, and Pytest config
 ├── .env.example         # Safe environment variable template
@@ -58,8 +59,8 @@ alembic upgrade head
 # Start the local development server (auto-reloads on file save)
 uvicorn app.main:app --reload
 
-# Ingest a local Markdown or TXT file into your knowledge base
-python scripts/ingest_file.py path\to\bio.md --category biography --visibility PUBLIC
+# Ingest and index a local Markdown or TXT file into pgvector
+python scripts/ingest_file.py path\to\bio.md --category biography --visibility PUBLIC --index
 
 # Run offline automated tests (uses fake AI + in-memory SQLite; zero quota spent)
 pytest
@@ -77,4 +78,5 @@ ruff check .
 - [x] **Phase 4:** Neon PostgreSQL + `pgvector` Setup & Initial Migration
 - [x] **Phase 5:** Vendor-Agnostic `AIProvider` & Gemini Integration (`POST /api/v1/chat`)
 - [x] **Phase 6:** Knowledge Base, Document Versioning & `.md`/`.txt` Ingestion
-- [ ] **Phase 7:** Chunking, Gemini Embeddings & `pgvector` Similarity Search
+- [x] **Phase 7:** Chunking, Gemini Embeddings & `pgvector` Similarity Search
+- [ ] **Phase 8:** Full RAG Pipeline, Source Citations & Retrieval Evaluation

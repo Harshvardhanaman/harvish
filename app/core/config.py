@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     database_url: str = ""
     gemini_api_key: str = ""
     gemini_model: str = "gemini-helium"
+    gemini_embedding_model: str = "gemini-embedding-001"
+    embedding_dimensions: int = 768
 
     # Ignore keys meant for later phases (OAuth, Drive) so startup stays clean.
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")

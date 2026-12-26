@@ -15,9 +15,18 @@ class FakeAIProvider(AIProvider):
 
     provider_name = "fake"
     model_name = "fake-model"
+    embedding_model = "fake-embed"
+    embedding_dimensions = 768
 
     def generate(self, prompt: str, system_instruction: str | None = None) -> str:
         return f"Echo: {prompt}"
+
+    def embed(
+        self,
+        texts: list[str],
+        task_type: str = "RETRIEVAL_DOCUMENT",
+    ) -> list[list[float]]:
+        return [[0.0] * self.embedding_dimensions for _ in texts]
 
 
 @pytest.fixture(autouse=True)

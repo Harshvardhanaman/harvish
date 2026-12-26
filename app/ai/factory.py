@@ -7,8 +7,18 @@ from app.core.errors import AppError
 
 
 @lru_cache
-def _build_gemini_provider(api_key: str, model_name: str) -> GeminiProvider:
-    return GeminiProvider(api_key=api_key, model_name=model_name)
+def _build_gemini_provider(
+    api_key: str,
+    model_name: str,
+    embedding_model: str,
+    embedding_dimensions: int,
+) -> GeminiProvider:
+    return GeminiProvider(
+        api_key=api_key,
+        model_name=model_name,
+        embedding_model=embedding_model,
+        embedding_dimensions=embedding_dimensions,
+    )
 
 
 def get_ai_provider() -> AIProvider:
@@ -21,4 +31,9 @@ def get_ai_provider() -> AIProvider:
             "GEMINI_API_KEY is missing or still using the placeholder in .env.",
             status_code=503,
         )
-    return _build_gemini_provider(key, settings.gemini_model)
+    return _build_gemini_provider(
+        key,
+        settings.gemini_model,
+        settings.gemini_embedding_model,
+        settings.embedding_dimensions,
+    )

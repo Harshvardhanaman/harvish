@@ -2,10 +2,23 @@ import uuid
 from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import JSON, CheckConstraint, Integer, String, Text, Uuid, text
-from sqlalchemy.orm import Mapped, mapped_column
+from pgvector.sqlalchemy import Vector
+from sqlalchemy import (
+    JSON,
+    CheckConstraint,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    Uuid,
+    text,
+)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin
+
+EMBEDDING_DIMENSIONS = 768
 
 
 class Visibility(StrEnum):
@@ -72,3 +85,35 @@ class Document(TimestampMixin, Base):
         default=dict,
         server_default=text("'{}'"),
     )
+
+    chunks: Mapped[list["DocumentChunk"]] = relationship(
+        back_populates="document",
+        cascade="all, delete-orphan",
+    )
+
+
+class DocumentChunk(TimestampMixin, Base):
+    """Searchable text slice of a Document paired with its pgvector embedding."""
+
+    __tablename__ = "document_chunks"
+    __table_args__ = (
+        UniqueConstraint("document_id", "chunk_index", name="uq_document_chunks_doc_idx"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    document_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid,
+        ForeignKey("documents.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    chunk_index: Mapped[int] = mapped_column(Integer, nullable=False)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    token_estimate: Mapped[int] = mapped_column(Integer, nullable=False)
+    # Uses native pgvector on PostgreSQL and JSON during offline SQLite unit tests.
+    embedding: Mapped[list[float]] = mapped_column(
+        Vector(EMBEDDING_DIMENSIONS).with_variant(JSON(), "sqlite"),
+        nullable=False,
+    )
+
+    document: Mapped[Document] = relationship(back_populates="chunks")
