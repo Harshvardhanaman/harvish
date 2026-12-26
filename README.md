@@ -14,7 +14,7 @@ Harvish answers questions about Harshvardhan's background, skills, projects, thi
 - **RAG Pipeline:** Custom Python chunking, Gemini embeddings (`gemini-embedding-001`, 768d), SQL permission filtering, source citations & honest unknown fallback
 - **Persona Engine:** Version-controlled system prompts (`app/persona/prompts/v1.txt`) with strict grounding and prompt-injection defense
 - **AI Provider:** Modular `AIProvider` interface starting with Gemini API (`google-genai`)
-- **Knowledge Source:** Scoped Google Drive (`Harvish/` folder only)
+- **Knowledge Source:** Read-only Service Account sync pinned strictly to `Harvish/` on Google Drive (`.pdf`, Google Docs, `.md`, `.txt`)
 
 ## Project Structure
 
@@ -26,13 +26,14 @@ harvish/
 │   ├── core/            # Settings (.env), logging, and global JSON error handlers
 │   ├── db/              # SQLAlchemy engine, sessions, documents & pgvector chunks
 │   ├── ai/              # Vendor-agnostic AIProvider interface & GeminiProvider
-│   ├── knowledge/       # Document cleaning, deduplication, versioning & CRUD
+│   ├── knowledge/       # Document cleaning (TXT/MD/PDF), deduplication & CRUD
+│   ├── ingestion/       # Scoped read-only Google Drive API v3 client & folder sync
 │   ├── persona/         # Versioned Harvish prompts & path-safe prompt loader
 │   ├── rag/             # Chunker, embedding indexer, vector search & grounded RAG pipeline
 │   └── api/v1/          # Versioned API endpoints (/health, /chat, /knowledge)
-├── scripts/             # CLI helpers (local ingestion + RAG retrieval evaluator)
+├── scripts/             # CLI helpers (Drive sync, local file ingest, RAG evaluator)
 ├── docs/                # Architecture notes and RAG evaluation dataset
-├── tests/               # Offline automated unit, persona, RAG privacy & citation tests
+├── tests/               # Offline automated unit, Drive sync, persona & RAG tests
 ├── alembic.ini          # Alembic runner configuration (no secrets)
 ├── pyproject.toml       # Dependencies, Ruff linter, and Pytest config
 ├── .env.example         # Safe environment variable template
@@ -48,7 +49,8 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -e ".[dev]"
 copy .env.example .env
-# Add your Neon DATABASE_URL and Google AI Studio GEMINI_API_KEY to .env, then run:
+# Add DATABASE_URL, GEMINI_API_KEY, HARVISH_DRIVE_FOLDER_ID to .env
+# Place your read-only Service Account key at credentials.json (git-ignored)
 alembic upgrade head
 ```
 
@@ -58,16 +60,16 @@ alembic upgrade head
 # Apply latest database migrations
 alembic upgrade head
 
+# Sync and embed your Harvish/ Google Drive folder into Neon pgvector
+python scripts/sync_drive.py
+
 # Start the local development server (auto-reloads on file save)
 uvicorn app.main:app --reload
-
-# Ingest and index a local Markdown or TXT file into pgvector
-python scripts/ingest_file.py path\to\bio.md --category biography --visibility PUBLIC --index
 
 # Run RAG retrieval quality evaluation against live Neon + Gemini
 python scripts/eval_rag.py --with-llm
 
-# Run offline automated tests (uses fake AI + in-memory SQLite; zero quota spent)
+# Run offline automated tests (uses fake AI, fake Drive & SQLite; zero quota spent)
 pytest
 
 # Check code quality and formatting rules
@@ -86,4 +88,5 @@ ruff check .
 - [x] **Phase 7:** Chunking, Gemini Embeddings & `pgvector` Similarity Search
 - [x] **Phase 8:** Full RAG Pipeline, Source Citations & Retrieval Evaluation
 - [x] **Phase 9:** Versioned Harvish Persona & Anti-Hallucination Rules
-- [ ] **Phase 10:** Scoped Google Drive Integration (`Harvish/` Folder Only)
+- [x] **Phase 10:** Scoped Google Drive Integration (`Harvish/` Folder + PDF Extraction)
+- [ ] **Phase 11:** Authentication & Role-Based Access (Owner Login + Friend Invite Codes)

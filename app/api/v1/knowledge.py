@@ -10,6 +10,8 @@ from app.core.config import get_settings
 from app.core.errors import AppError
 from app.db.models import KnowledgeCategory, Visibility
 from app.db.session import get_db
+from app.ingestion.drive_client import DriveClient, get_drive_client
+from app.ingestion.drive_sync import sync_drive_folder
 from app.knowledge import service
 from app.knowledge.schemas import (
     DocumentDetail,
@@ -59,6 +61,26 @@ class SearchResultItem(BaseModel):
     chunk_index: int
     content: str
     similarity: float
+
+
+class DriveSyncItemResponse(BaseModel):
+    drive_path: str
+    title: str
+    category: str
+    visibility: str
+    status: str
+    chunks_indexed: int
+    detail: str
+
+
+class DriveSyncResponse(BaseModel):
+    scanned: int
+    created: int
+    updated: int
+    unchanged: int
+    skipped: int
+    errors: int
+    items: list[DriveSyncItemResponse]
 
 
 @router.post("/documents", response_model=DocumentIngestResponse)
@@ -124,3 +146,29 @@ def search_knowledge(
         min_similarity=payload.min_similarity,
     )
     return [SearchResultItem(**hit.__dict__) for hit in hits]
+
+
+@router.post("/sync/drive", response_model=DriveSyncResponse)
+def sync_google_drive(
+    db: Session = Depends(get_db),
+    drive_client: DriveClient = Depends(get_drive_client),
+    provider: AIProvider = Depends(get_ai_provider),
+) -> DriveSyncResponse:
+    """Sync and embed documents from the pinned Harvish/ Google Drive folder."""
+    settings = get_settings()
+    summary = sync_drive_folder(
+        db=db,
+        drive_client=drive_client,
+        provider=provider,
+        root_folder_id=settings.harvish_drive_folder_id,
+        index_chunks=True,
+    )
+    return DriveSyncResponse(
+        scanned=summary.scanned,
+        created=summary.created,
+        updated=summary.updated,
+        unchanged=summary.unchanged,
+        skipped=summary.skipped,
+        errors=summary.errors,
+        items=[DriveSyncItemResponse(**item.__dict__) for item in summary.items],
+    )

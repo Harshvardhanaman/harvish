@@ -18,8 +18,12 @@ class Settings(BaseSettings):
     rag_top_k: int = 4
     rag_min_similarity: float = 0.68
     harvish_prompt_version: str = "v1"
+    harvish_drive_folder_id: str = ""
+    harvish_drive_credentials_path: str = "credentials.json"
+    # Optional inline JSON string used on cloud hosts where no key file sits on disk.
+    harvish_drive_credentials_json: str = ""
 
-    # Ignore keys meant for later phases (OAuth, Drive) so startup stays clean.
+    # Ignore keys meant for later phases (OAuth, sessions) so startup stays clean.
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     @property
