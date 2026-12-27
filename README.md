@@ -14,7 +14,7 @@ Harvish answers questions about Harshvardhan's background, skills, projects, thi
 - **Controlled Long-Term Memory & 3-Day Recycle Bin:** Owner-curated `pgvector` memories, role-isolated multi-turn conversations, unanswered-question gap queue, and 3-day soft-delete Recycle Bin with Restore & Auto-Purge
 - **Versioned Persona & Style Profiles:** Version-controlled system prompts (`v1.txt`, `v2.txt`) with prompt-injection defense + Thinking & Writing Style profiles (`factual`, `thinking`, `writing` modes)
 - **Owner Admin Control Center (`/admin`):** Visual Google Drive sync, indexed document inspection, 1-click knowledge-gap resolution into live embeddings, style profile manager, and Friend invite administration
-- **Clean Architecture & Automated Testing:** Vendor-agnostic `AIProvider`, `DriveClient`, `OAuthClient`, and `TTSProvider` interfaces backed by 44 isolated offline Pytest suites and Ruff linting
+- **Production Hardening & Container Packaging:** Sliding-window per-IP rate limiting, strict CSP / HSTS / Permissions-Policy headers, non-root `Dockerfile`, `render.yaml` Blueprint, and 48 isolated offline Pytest suites
 
 ## Project Structure
 
@@ -23,7 +23,7 @@ harvish/
 ├── alembic/             # Versioned PostgreSQL migrations (reads URL from .env)
 ├── app/
 │   ├── main.py          # FastAPI app factory, CORS, middleware & web UI mount
-│   ├── core/            # Settings (.env), logging, and global JSON error handlers
+│   ├── core/            # Settings (.env), logging, rate limiter, security headers & errors
 │   ├── db/              # SQLAlchemy models (documents, chunks, memories, profiles, logs)
 │   ├── auth/            # Google OAuth, Friend invite codes, sessions & privacy guards
 │   ├── ai/              # Vendor-agnostic AIProvider interface & GeminiProvider
@@ -38,7 +38,10 @@ harvish/
 │   └── api/v1/          # Versioned API endpoints (/health, /auth, /chat, /voice, /knowledge, /memory, /conversations, /profiles)
 ├── scripts/             # CLI helpers (Drive sync, local file ingest, RAG evaluator)
 ├── docs/                # Architecture notes and RAG evaluation dataset
-├── tests/               # 44 offline automated tests (admin, voice, 3-day bin, UI, auth, privacy, Drive, RAG)
+├── tests/               # 48 offline automated tests (security, admin, voice, 3-day bin, UI, auth, Drive, RAG)
+├── Dockerfile           # Non-root production container with automatic Alembic migration
+├── .dockerignore        # Blocks local secrets and virtualenvs from container builds
+├── render.yaml          # Free-tier cloud deployment Blueprint for Render
 ├── alembic.ini          # Alembic runner configuration (no secrets)
 ├── pyproject.toml       # Dependencies, Ruff linter, and Pytest config
 ├── .env.example         # Safe environment variable template
@@ -75,12 +78,20 @@ uvicorn app.main:app --reload
 # Run RAG retrieval quality evaluation against live Neon + Gemini
 python scripts/eval_rag.py --with-llm
 
-# Run offline automated tests (uses fake AI, fake TTS, fake Drive, fake OAuth & SQLite)
+# Run all 48 offline automated tests (uses fake AI, fake TTS, fake Drive, fake OAuth & SQLite)
 pytest
 
 # Check code quality and formatting rules
 ruff check .
 ```
+
+## Free Cloud Deployment (Render + Neon)
+
+1. Push this repository to GitHub (never commit `.env` or `credentials.json`).
+2. In **Render Dashboard**, click **New +** → **Blueprint** and connect your GitHub repo (`render.yaml` auto-configures the Docker build and `/api/v1/health` check).
+3. Under **Environment → Secret Files**, add **`credentials.json`** (Render mounts it at `/etc/secrets/credentials.json`, matching `HARVISH_DRIVE_CREDENTIALS_PATH`).
+4. Fill in the remaining environment variables (`DATABASE_URL`, `GEMINI_API_KEY`, `HARVISH_DRIVE_FOLDER_ID`, `SECRET_KEY`, `OWNER_EMAIL`, `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `ALLOWED_ORIGINS=https://<your-app>.onrender.com`, `GOOGLE_OAUTH_REDIRECT_URI=https://<your-app>.onrender.com/api/v1/auth/google/callback`).
+5. Add `https://<your-app>.onrender.com/api/v1/auth/google/callback` to **Authorized redirect URIs** in Google Cloud Console.
 
 ## Build Progress
 
@@ -101,4 +112,4 @@ ruff check .
 - [x] **Phase 16:** Obsidian Prism 3D Web UI, Light/Dark Mode & Safe Markdown
 - [x] **Phase 17:** Left Sidebar History & Memory, 3-Day Recycle Bin, 3D Voice Persona (Gemini Smart Listen + Male Neural TTS)
 - [x] **Phase 18:** Owner Admin Control Center (`/admin` — Visual Drive Sync, Gap Resolution, Profiles & Friend Invites)
-- [ ] **Phase 19:** Production Security Hardening (Rate Limiting, Security Headers & Deployment Readiness)
+- [x] **Phase 19:** Production Security Hardening (Rate Limiting, Security Headers, Non-Root Docker & Render Blueprint)

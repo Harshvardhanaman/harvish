@@ -28,8 +28,17 @@ class Settings(BaseSettings):
     google_oauth_client_secret: str = ""
     google_oauth_redirect_uri: str = "http://127.0.0.1:8000/api/v1/auth/google/callback"
     session_ttl_hours: int = 168
+    # Phase 19: Sliding-window per-IP rate limits (requests per 60 seconds).
+    rate_limit_enabled: bool = True
+    rate_limit_chat_per_min: int = 20
+    rate_limit_voice_per_min: int = 15
+    rate_limit_auth_per_min: int = 10
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    @property
+    def is_production(self) -> bool:
+        return self.app_env.strip().lower() == "production"
 
     @property
     def cors_origins(self) -> list[str]:

@@ -1,0 +1,56 @@
+services:
+  - type: web
+    name: harvish
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: APP_NAME
+        value: Harvish
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: HARVISH_PROMPT_VERSION
+        value: v2
+      - key: GEMINI_MODEL
+        value: gemini-helium
+      - key: GEMINI_EMBEDDING_MODEL
+        value: gemini-embedding-001
+      - key: EMBEDDING_DIMENSIONS
+        value: "768"
+      - key: RAG_TOP_K
+        value: "4"
+      - key: RAG_MIN_SIMILARITY
+        value: "0.68"
+      - key: RATE_LIMIT_ENABLED
+        value: "true"
+      - key: RATE_LIMIT_CHAT_PER_MIN
+        value: "20"
+      - key: RATE_LIMIT_VOICE_PER_MIN
+        value: "15"
+      - key: RATE_LIMIT_AUTH_PER_MIN
+        value: "10"
+      - key: HARVISH_DRIVE_CREDENTIALS_PATH
+        value: /etc/secrets/credentials.json
+      # Set these secret/environment values inside Render's Dashboard (never commit them):
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: HARVISH_DRIVE_FOLDER_ID
+        sync: false
+      - key: SECRET_KEY
+        sync: false
+      - key: OWNER_EMAIL
+        sync: false
+      - key: GOOGLE_OAUTH_CLIENT_ID
+        sync: false
+      - key: GOOGLE_OAUTH_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_OAUTH_REDIRECT_URI
+        sync: false
