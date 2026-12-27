@@ -27,6 +27,7 @@ from app.memory import conversations as conv_service
 from app.memory import service as memory_service
 from app.memory.schemas import MemoryCreateRequest, TrashedItemSummary
 from app.rag.pipeline import ChatMode, answer_question
+from app.web.admin_routes import admin_router
 from app.web.markdown import render_safe_markdown
 
 WEB_DIR = Path(__file__).resolve().parent
@@ -70,9 +71,10 @@ STARTER_PROMPTS = [
 
 
 def mount_web_ui(app: FastAPI) -> None:
-    """Attach static assets and server-rendered Jinja2/HTMX routes to FastAPI."""
+    """Attach static assets, public web UI, and Owner Admin dashboard to FastAPI."""
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
     app.include_router(router)
+    app.include_router(admin_router)
 
 
 def _visible_counts(db: Session, auth: AuthContext) -> tuple[int, int]:

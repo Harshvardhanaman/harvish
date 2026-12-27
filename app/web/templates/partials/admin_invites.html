@@ -1,0 +1,158 @@
+<div class="space-y-6 animate-prism-in">
+  {% if new_code %}
+  <section class="prism-panel rounded-[26px] border-[var(--accent)] p-6">
+    <p class="font-mono text-[12px] uppercase tracking-wider text-[var(--accent)]">
+      One-Time Friend Invite Code · {{ new_label }}
+    </p>
+    <div class="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[var(--well-bg)] px-5 py-4">
+      <code class="font-mono text-xl font-bold tracking-wider text-[var(--ink)]">{{ new_code }}</code>
+      <button
+        type="button"
+        data-copy-code="{{ new_code }}"
+        class="prism-btn-primary rounded-xl px-4 py-2 text-[13px] font-semibold"
+      >
+        Copy code
+      </button>
+    </div>
+    <p class="mt-2.5 text-[13px] text-[var(--ink-muted)]">
+      Only the HMAC-SHA256 hash is stored in Neon. Once you leave this tab, this code cannot be viewed again.
+    </p>
+  </section>
+  {% elif notice %}
+  <div class="prism-panel rounded-2xl border-[var(--emerald)] px-5 py-3.5 text-[14px] text-[var(--emerald)]">
+    {{ notice }}
+  </div>
+  {% endif %}
+
+  {% if error %}
+  <div class="prism-card-warn rounded-2xl px-5 py-3.5 text-[14px]">
+    {{ error }}
+  </div>
+  {% endif %}
+
+  <!-- Generate Invite Form -->
+  <section class="prism-panel rounded-[26px] p-6">
+    <h2 class="font-display text-xl font-bold text-[var(--ink)]">Generate Friend Access Code</h2>
+    <p class="mt-1 text-[14px] text-[var(--ink-muted)]">
+      Grant temporary <span class="font-mono text-[13px] text-[var(--emerald)]">FRIENDS</span> tier access. Revoking a code immediately logs out anyone using it.
+    </p>
+
+    <form
+      hx-post="/admin/ui/invites/create"
+      hx-target="#admin-tab-content"
+      hx-swap="innerHTML"
+      class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-4"
+    >
+      <div class="sm:col-span-2">
+        <label class="mb-1.5 block text-[12.5px] font-semibold text-[var(--ink-muted)]">Label</label>
+        <input
+          type="text"
+          name="label"
+          required
+          maxlength="100"
+          placeholder="e.g., IIT Patna Friends"
+          class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--well-bg)] px-4 py-2.5 text-[14px] text-[var(--ink)] placeholder:text-[var(--ink-faint)] focus:outline-none"
+        />
+      </div>
+
+      <div>
+        <label class="mb-1.5 block text-[12.5px] font-semibold text-[var(--ink-muted)]">Max Uses</label>
+        <input
+          type="number"
+          name="max_uses"
+          value="1"
+          min="1"
+          max="50"
+          class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--well-bg)] px-4 py-2.5 font-mono text-[14px] text-[var(--ink)] focus:outline-none"
+        />
+      </div>
+
+      <div>
+        <label class="mb-1.5 block text-[12.5px] font-semibold text-[var(--ink-muted)]">Expires (Days)</label>
+        <input
+          type="number"
+          name="expires_in_days"
+          value="30"
+          min="1"
+          max="365"
+          class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--well-bg)] px-4 py-2.5 font-mono text-[14px] text-[var(--ink)] focus:outline-none"
+        />
+      </div>
+
+      <div class="sm:col-span-4 flex justify-end">
+        <button
+          type="submit"
+          class="prism-btn-primary rounded-2xl px-6 py-2.5 text-[14px] font-semibold"
+        >
+          Generate Invite Code
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <!-- Invite Codes Table -->
+  <section class="prism-panel overflow-hidden rounded-[26px]">
+    <div class="border-b border-[var(--hairline)] px-6 py-4">
+      <h3 class="font-display text-lg font-bold text-[var(--ink)]">
+        Issued Invite Codes ({{ invites | length }})
+      </h3>
+    </div>
+
+    {% if invites %}
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-[14px]">
+        <thead class="border-b border-[var(--hairline)] bg-[var(--well-bg)] font-mono text-[11.5px] uppercase tracking-wider text-[var(--ink-faint)]">
+          <tr>
+            <th class="px-6 py-3">Label</th>
+            <th class="px-4 py-3">Usage</th>
+            <th class="px-4 py-3">Expires</th>
+            <th class="px-4 py-3">Status</th>
+            <th class="px-6 py-3 text-right">Action</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-[var(--hairline)]">
+          {% for invite in invites %}
+          <tr>
+            <td class="px-6 py-3.5 font-semibold text-[var(--ink)]">{{ invite.label }}</td>
+            <td class="px-4 py-3.5 font-mono text-[13px] text-[var(--ink-muted)]">
+              {{ invite.uses_count }} / {{ invite.max_uses }}
+            </td>
+            <td class="px-4 py-3.5 font-mono text-[12.5px] text-[var(--ink-muted)]">
+              {{ invite.expires_at.strftime('%Y-%m-%d') if invite.expires_at else 'Never' }}
+            </td>
+            <td class="px-4 py-3.5 font-mono text-[12px]">
+              {% if invite.is_revoked %}
+              <span class="text-[var(--danger)]">Revoked</span>
+              {% elif invite.uses_count >= invite.max_uses %}
+              <span class="text-[var(--amber)]">Exhausted</span>
+              {% else %}
+              <span class="text-[var(--emerald)]">Active</span>
+              {% endif %}
+            </td>
+            <td class="px-6 py-3.5 text-right">
+              {% if not invite.is_revoked %}
+              <button
+                type="button"
+                hx-post="/admin/ui/invites/{{ invite.id }}/revoke"
+                hx-target="#admin-tab-content"
+                hx-swap="innerHTML"
+                class="prism-btn-soft rounded-xl px-3.5 py-1.5 text-[12.5px] font-medium text-[var(--danger)]"
+              >
+                Revoke
+              </button>
+              {% else %}
+              <span class="text-[12px] text-[var(--ink-faint)]">—</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="px-6 py-10 text-center text-[14.5px] text-[var(--ink-muted)]">
+      No Friend invite codes generated yet.
+    </div>
+    {% endif %}
+  </section>
+</div>

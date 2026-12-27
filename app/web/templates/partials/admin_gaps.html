@@ -1,0 +1,101 @@
+<div class="space-y-5 animate-prism-in">
+  <section class="prism-panel rounded-[26px] p-6">
+    <h2 class="font-display text-xl font-bold text-[var(--ink)]">Unanswered Knowledge Gap Queue</h2>
+    <p class="mt-1 text-[14px] text-[var(--ink-muted)]">
+      Every question where Harvish honestly refused to guess appears here. Resolve any gap into a verified memory to teach Harvish immediately.
+    </p>
+  </section>
+
+  {% if notice %}
+  <div class="prism-panel rounded-2xl border-[var(--emerald)] px-5 py-3.5 text-[14px] text-[var(--emerald)]">
+    {{ notice }}
+  </div>
+  {% endif %}
+
+  {% if error %}
+  <div class="prism-card-warn rounded-2xl px-5 py-3.5 text-[14px]">
+    {{ error }}
+  </div>
+  {% endif %}
+
+  {% if gaps %}
+  <div class="space-y-4">
+    {% for gap in gaps %}
+    <article class="prism-panel rounded-[24px] p-5">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div class="space-y-1">
+          <p class="font-display text-lg font-semibold text-[var(--ink)]">{{ gap.question }}</p>
+          <p class="font-mono text-[12px] text-[var(--ink-faint)]">
+            Asked by {{ gap.role }} ({{ gap.subject }}) · {{ gap.asked_at.strftime('%Y-%m-%d %H:%M UTC') }}
+          </p>
+        </div>
+        <span class="prism-chip-mono rounded-lg px-2.5 py-1 font-mono text-[11px] text-[var(--amber)]">
+          Unanswered
+        </span>
+      </div>
+
+      <details class="mt-4">
+        <summary class="cursor-pointer select-none text-[13.5px] font-semibold text-[var(--accent)]">
+          Resolve into verified memory
+        </summary>
+        <form
+          hx-post="/admin/ui/gaps/resolve"
+          hx-target="#admin-tab-content"
+          hx-swap="innerHTML"
+          class="prism-well mt-3 space-y-3 rounded-2xl p-4"
+        >
+          <input
+            type="text"
+            name="title"
+            required
+            maxlength="200"
+            value="{{ gap.question[:80] }}"
+            placeholder="Memory title"
+            class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-3.5 py-2.5 text-[14px] text-[var(--ink)] focus:outline-none"
+          />
+          <textarea
+            name="content"
+            rows="3"
+            required
+            maxlength="5000"
+            placeholder="Write the verified factual answer Harvish should learn..."
+            class="w-full resize-none rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-3.5 py-2.5 text-[14px] text-[var(--ink)] placeholder:text-[var(--ink-faint)] focus:outline-none"
+          ></textarea>
+          <div class="flex flex-wrap items-center gap-3">
+            <select
+              name="memory_type"
+              class="rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-3 py-2 text-[13px] text-[var(--ink)]"
+            >
+              <option value="fact">Fact</option>
+              <option value="preference">Preference</option>
+              <option value="decision">Decision</option>
+              <option value="style">Style</option>
+              <option value="correction">Correction</option>
+            </select>
+            <select
+              name="visibility"
+              class="rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-3 py-2 text-[13px] text-[var(--ink)]"
+            >
+              <option value="PUBLIC">PUBLIC</option>
+              <option value="FRIENDS">FRIENDS</option>
+              <option value="PRIVATE">PRIVATE</option>
+              <option value="SECRET">SECRET</option>
+            </select>
+            <button
+              type="submit"
+              class="prism-btn-primary ml-auto rounded-xl px-5 py-2 text-[13.5px] font-semibold"
+            >
+              Save &amp; Embed Memory
+            </button>
+          </div>
+        </form>
+      </details>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="prism-panel rounded-[26px] px-6 py-10 text-center text-[14.5px] text-[var(--ink-muted)]">
+    Zero unanswered questions right now. Harvish has grounded every logged inquiry.
+  </div>
+  {% endif %}
+</div>

@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Control Center — Harvish{% endblock %}
+
+{% block content %}
+<div class="mx-auto flex min-h-screen max-w-6xl flex-col gap-6 px-4 py-6 sm:px-8 sm:py-8">
+  <!-- Top Owner Admin Header -->
+  <header class="prism-panel flex flex-wrap items-center justify-between gap-4 rounded-[26px] px-6 py-4">
+    <div class="flex items-center gap-3.5">
+      <div class="prism-logo flex h-11 w-11 items-center justify-center rounded-2xl" aria-hidden="true">
+        <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5.5 4.5v15" />
+          <path d="M18.5 4.5v15" />
+          <path d="M5.5 12h13" />
+          <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none" />
+        </svg>
+      </div>
+      <div>
+        <div class="flex items-center gap-2.5">
+          <h1 class="font-display text-2xl font-bold tracking-tight text-[var(--ink)]">
+            Harvish Control Center
+          </h1>
+          <span class="prism-chip-mono rounded-md px-2 py-0.5 font-mono text-[11px]">
+            {{ prompt_version }} · {{ gemini_model }}
+          </span>
+        </div>
+        <p class="mt-0.5 text-[13px] text-[var(--ink-muted)]">
+          Signed in as Owner · {{ auth.subject }}
+        </p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2.5">
+      <button
+        type="button"
+        id="theme-toggle"
+        class="prism-icon-btn inline-flex h-10 w-10 items-center justify-center rounded-xl"
+        aria-label="Toggle light and dark theme"
+      >
+        <svg class="theme-icon-moon h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />
+        </svg>
+        <svg class="theme-icon-sun hidden h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6" />
+        </svg>
+      </button>
+
+      <a
+        href="/"
+        class="prism-btn-soft rounded-xl px-4 py-2 text-[13.5px] font-medium"
+      >
+        Back to Chat
+      </a>
+      <a
+        href="/docs"
+        class="prism-btn-soft rounded-xl px-4 py-2 text-[13.5px] font-medium"
+      >
+        API Docs
+      </a>
+      <form method="post" action="/ui/auth/logout" class="inline">
+        <button
+          type="submit"
+          class="prism-btn-soft rounded-xl px-4 py-2 text-[13.5px] font-medium text-[var(--danger)]"
+        >
+          Sign out
+        </button>
+      </form>
+    </div>
+  </header>
+
+  <!-- Live RAG & Operations Telemetry Strip -->
+  <section class="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-6">
+    <div class="prism-panel rounded-2xl p-4">
+      <p class="font-display text-2xl font-bold text-[var(--ink)]">{{ stats.docs }}</p>
+      <p class="mt-1 text-[12.5px] text-[var(--ink-muted)]">Documents</p>
+    </div>
+    <div class="prism-panel rounded-2xl p-4">
+      <p class="font-display text-2xl font-bold text-[var(--accent)]">{{ stats.chunks }}</p>
+      <p class="mt-1 text-[12.5px] text-[var(--ink-muted)]">Vector Chunks</p>
+    </div>
+    <div class="prism-panel rounded-2xl p-4">
+      <p class="font-display text-2xl font-bold text-[var(--ink)]">{{ stats.memories }}</p>
+      <p class="mt-1 text-[12.5px] text-[var(--ink-muted)]">Active Memories</p>
+    </div>
+    <div class="prism-panel rounded-2xl p-4">
+      <p class="font-display text-2xl font-bold text-[var(--emerald)]">{{ stats.profiles }}</p>
+      <p class="mt-1 text-[12.5px] text-[var(--ink-muted)]">Style Profiles</p>
+    </div>
+    <div class="prism-panel rounded-2xl p-4">
+      <p class="font-display text-2xl font-bold text-[var(--amber)]">{{ stats.gaps }}</p>
+      <p class="mt-1 text-[12.5px] text-[var(--ink-muted)]">Knowledge Gaps</p>
+    </div>
+    <div class="prism-panel rounded-2xl p-4">
+      <p class="font-display text-2xl font-bold text-[var(--ink)]">{{ stats.invites }}</p>
+      <p class="mt-1 text-[12.5px] text-[var(--ink-muted)]">Active Invites</p>
+    </div>
+  </section>
+
+  <!-- Tab Navigation -->
+  <nav class="prism-well inline-flex flex-wrap items-center gap-1.5 self-start rounded-2xl p-1.5" aria-label="Admin sections">
+    <button
+      type="button"
+      hx-get="/admin/ui/tab/knowledge"
+      hx-target="#admin-tab-content"
+      hx-swap="innerHTML"
+      data-admin-tab="knowledge"
+      class="prism-segment {% if active_tab == 'knowledge' %}is-active{% endif %} rounded-xl px-4 py-2 text-[14px] font-medium"
+    >
+      Knowledge &amp; Drive Sync
+    </button>
+    <button
+      type="button"
+      hx-get="/admin/ui/tab/gaps"
+      hx-target="#admin-tab-content"
+      hx-swap="innerHTML"
+      data-admin-tab="gaps"
+      class="prism-segment {% if active_tab == 'gaps' %}is-active{% endif %} rounded-xl px-4 py-2 text-[14px] font-medium"
+    >
+      Knowledge Gaps ({{ stats.gaps }})
+    </button>
+    <button
+      type="button"
+      hx-get="/admin/ui/tab/profiles"
+      hx-target="#admin-tab-content"
+      hx-swap="innerHTML"
+      data-admin-tab="profiles"
+      class="prism-segment {% if active_tab == 'profiles' %}is-active{% endif %} rounded-xl px-4 py-2 text-[14px] font-medium"
+    >
+      Thinking &amp; Writing Profiles
+    </button>
+    <button
+      type="button"
+      hx-get="/admin/ui/tab/invites"
+      hx-target="#admin-tab-content"
+      hx-swap="innerHTML"
+      data-admin-tab="invites"
+      class="prism-segment {% if active_tab == 'invites' %}is-active{% endif %} rounded-xl px-4 py-2 text-[14px] font-medium"
+    >
+      Friend Invites
+    </button>
+  </nav>
+
+  <!-- Dynamic Tab Content Container -->
+  <main id="admin-tab-content" class="flex-1">
+    {% if active_tab == 'gaps' %}
+      {% include "partials/admin_gaps.html" %}
+    {% elif active_tab == 'profiles' %}
+      {% include "partials/admin_profiles.html" %}
+    {% elif active_tab == 'invites' %}
+      {% include "partials/admin_invites.html" %}
+    {% else %}
+      {% include "partials/admin_knowledge.html" %}
+    {% endif %}
+  </main>
+</div>
+
+<script>
+  (function () {
+    document.addEventListener("click", (event) => {
+      const tabBtn = event.target.closest("[data-admin-tab]");
+      if (tabBtn) {
+        document.querySelectorAll("[data-admin-tab]").forEach((el) => {
+          el.classList.toggle("is-active", el === tabBtn);
+        });
+        return;
+      }
+
+      const copyBtn = event.target.closest("[data-copy-code]");
+      if (copyBtn && navigator.clipboard) {
+        const code = copyBtn.getAttribute("data-copy-code") || "";
+        navigator.clipboard.writeText(code).then(() => {
+          copyBtn.textContent = "Copied!";
+          setTimeout(() => {
+            copyBtn.textContent = "Copy code";
+          }, 1800);
+        });
+      }
+    });
+  })();
+</script>
+{% endblock %}

@@ -1,0 +1,128 @@
+<div class="space-y-6 animate-prism-in">
+  <!-- Scoped Google Drive Sync Card -->
+  <section class="prism-panel flex flex-wrap items-center justify-between gap-4 rounded-[26px] p-6">
+    <div>
+      <h2 class="font-display text-xl font-bold text-[var(--ink)]">Google Drive Knowledge Sync</h2>
+      <p class="mt-1 text-[14px] text-[var(--ink-muted)]">
+        Reads only your pinned <span class="font-mono text-[13px] text-[var(--accent)]">Harvish/</span> folder (PDF, Docs, MD, TXT), skips unchanged files, and embeds updates into Neon pgvector.
+      </p>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <span id="drive-sync-spinner" class="htmx-indicator items-center gap-2 text-[13px] font-medium text-[var(--accent)]">
+        <span class="prism-pulse"></span>
+        <span>Syncing Drive...</span>
+      </span>
+      <button
+        type="button"
+        hx-post="/admin/ui/sync/drive"
+        hx-target="#admin-tab-content"
+        hx-swap="innerHTML"
+        hx-indicator="#drive-sync-spinner"
+        class="prism-btn-primary rounded-2xl px-5 py-3 text-[14px] font-semibold"
+      >
+        Sync Google Drive Now
+      </button>
+    </div>
+  </section>
+
+  {% if notice %}
+  <div class="prism-panel rounded-2xl border-[var(--emerald)] px-5 py-3.5 text-[14px] text-[var(--emerald)]">
+    {{ notice }}
+  </div>
+  {% endif %}
+
+  {% if error %}
+  <div class="prism-card-warn rounded-2xl px-5 py-3.5 text-[14px]">
+    {{ error }}
+  </div>
+  {% endif %}
+
+  {% if sync_summary %}
+  <section class="prism-panel rounded-[24px] p-5">
+    <h3 class="font-display text-base font-semibold text-[var(--ink)]">Latest Sync Report</h3>
+    <div class="mt-3 space-y-2">
+      {% for item in sync_summary.items %}
+      <div class="prism-well flex flex-wrap items-center justify-between gap-2 rounded-xl px-4 py-2.5 text-[13px]">
+        <div class="min-w-0">
+          <span class="font-mono font-semibold text-[var(--accent)]">[{{ item.status | upper }}]</span>
+          <span class="ml-2 font-medium text-[var(--ink)]">{{ item.drive_path }}</span>
+          {% if item.detail %}
+          <span class="ml-2 text-[var(--ink-muted)]">— {{ item.detail }}</span>
+          {% endif %}
+        </div>
+        <div class="font-mono text-[12px] text-[var(--ink-muted)]">
+          {{ item.visibility }} / {{ item.category }}
+          {% if item.chunks_indexed %} · {{ item.chunks_indexed }} chunks{% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <!-- Stored Documents Table -->
+  <section class="prism-panel overflow-hidden rounded-[26px]">
+    <div class="flex items-center justify-between border-b border-[var(--hairline)] px-6 py-4">
+      <h3 class="font-display text-lg font-bold text-[var(--ink)]">
+        Indexed Knowledge Documents ({{ documents | length }})
+      </h3>
+    </div>
+
+    {% if documents %}
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-[14px]">
+        <thead class="border-b border-[var(--hairline)] bg-[var(--well-bg)] font-mono text-[11.5px] uppercase tracking-wider text-[var(--ink-faint)]">
+          <tr>
+            <th class="px-6 py-3">Document</th>
+            <th class="px-4 py-3">Category</th>
+            <th class="px-4 py-3">Visibility</th>
+            <th class="px-4 py-3">Chunks</th>
+            <th class="px-4 py-3">Version</th>
+            <th class="px-6 py-3 text-right">Action</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-[var(--hairline)]">
+          {% for doc in documents %}
+          <tr class="hover:bg-[var(--well-bg)]/50">
+            <td class="px-6 py-3.5">
+              <p class="font-semibold text-[var(--ink)]">{{ doc.title }}</p>
+              <p class="mt-0.5 font-mono text-[11.5px] text-[var(--ink-faint)]">{{ doc.source_type }}</p>
+            </td>
+            <td class="px-4 py-3.5 font-mono text-[12.5px] text-[var(--ink-muted)]">
+              {{ doc.category }}
+            </td>
+            <td class="px-4 py-3.5">
+              <span class="prism-chip-mono rounded-lg px-2.5 py-1 font-mono text-[11.5px] font-semibold">
+                {{ doc.visibility }}
+              </span>
+            </td>
+            <td class="px-4 py-3.5 font-mono text-[13px] text-[var(--accent)]">
+              {{ chunk_counts.get(doc.id, 0) }}
+            </td>
+            <td class="px-4 py-3.5 font-mono text-[13px] text-[var(--ink-muted)]">
+              v{{ doc.version }}
+            </td>
+            <td class="px-6 py-3.5 text-right">
+              <button
+                type="button"
+                hx-post="/admin/ui/documents/{{ doc.id }}/delete"
+                hx-target="#admin-tab-content"
+                hx-swap="innerHTML"
+                class="prism-btn-soft rounded-xl px-3 py-1.5 text-[12.5px] font-medium text-[var(--danger)]"
+              >
+                Delete
+              </button>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="px-6 py-10 text-center text-[14.5px] text-[var(--ink-muted)]">
+      No documents indexed yet. Click <strong>Sync Google Drive Now</strong> above to ingest your Harvish/ folder.
+    </div>
+    {% endif %}
+  </section>
+</div>

@@ -1,0 +1,169 @@
+<div class="space-y-6 animate-prism-in">
+  {% if notice %}
+  <div class="prism-panel rounded-2xl border-[var(--emerald)] px-5 py-3.5 text-[14px] text-[var(--emerald)]">
+    {{ notice }}
+  </div>
+  {% endif %}
+
+  {% if error %}
+  <div class="prism-card-warn rounded-2xl px-5 py-3.5 text-[14px]">
+    {{ error }}
+  </div>
+  {% endif %}
+
+  <!-- Create Thinking / Writing Style Profile Form -->
+  <section class="prism-panel rounded-[26px] p-6">
+    <h2 class="font-display text-xl font-bold text-[var(--ink)]">Create Thinking or Writing Profile</h2>
+    <p class="mt-1 text-[14px] text-[var(--ink-muted)]">
+      Define how Harvish reasons through tradeoffs in Thinking mode or drafts copy in Writing mode.
+    </p>
+
+    <form
+      hx-post="/admin/ui/profiles/create"
+      hx-target="#admin-tab-content"
+      hx-swap="innerHTML"
+      class="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2"
+    >
+      <div>
+        <label class="mb-1.5 block text-[12.5px] font-semibold text-[var(--ink-muted)]">Profile Type</label>
+        <select
+          name="profile_type"
+          class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--well-bg)] px-3.5 py-2.5 text-[14px] text-[var(--ink)]"
+        >
+          <option value="thinking">Thinking Profile</option>
+          <option value="writing">Writing Style Profile</option>
+        </select>
+      </div>
+
+      <div>
+        <label class="mb-1.5 block text-[12.5px] font-semibold text-[var(--ink-muted)]">Visibility Tier</label>
+        <select
+          name="visibility"
+          class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--well-bg)] px-3.5 py-2.5 text-[14px] text-[var(--ink)]"
+        >
+          <option value="PUBLIC">PUBLIC</option>
+          <option value="FRIENDS">FRIENDS</option>
+          <option value="PRIVATE">PRIVATE</option>
+          <option value="SECRET">SECRET</option>
+        </select>
+      </div>
+
+      <div class="md:col-span-2">
+        <label class="mb-1.5 block text-[12.5px] font-semibold text-[var(--ink-muted)]">Profile Name</label>
+        <input
+          type="text"
+          name="name"
+          required
+          maxlength="150"
+          placeholder="e.g., Pragmatic Systems Engineering"
+          class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--well-bg)] px-4 py-2.5 text-[14px] text-[var(--ink)] placeholder:text-[var(--ink-faint)] focus:outline-none"
+        />
+      </div>
+
+      <div class="md:col-span-2">
+        <label class="mb-1.5 block text-[12.5px] font-semibold text-[var(--ink-muted)]">Summary</label>
+        <textarea
+          name="summary"
+          rows="2"
+          required
+          maxlength="2000"
+          placeholder="Concise summary of this thinking framework or writing voice..."
+          class="w-full resize-none rounded-xl border border-[var(--hairline)] bg-[var(--well-bg)] px-4 py-2.5 text-[14px] text-[var(--ink)] placeholder:text-[var(--ink-faint)] focus:outline-none"
+        ></textarea>
+      </div>
+
+      <div>
+        <label class="mb-1.5 block text-[12.5px] font-semibold text-[var(--ink-muted)]">Principles (one per line)</label>
+        <textarea
+          name="principles_text"
+          rows="3"
+          placeholder="Start lean before scaling&#10;Enforce security at the SQL layer"
+          class="w-full resize-none rounded-xl border border-[var(--hairline)] bg-[var(--well-bg)] px-4 py-2.5 text-[13.5px] text-[var(--ink)] placeholder:text-[var(--ink-faint)] focus:outline-none"
+        ></textarea>
+      </div>
+
+      <div>
+        <label class="mb-1.5 block text-[12.5px] font-semibold text-[var(--ink-muted)]">Avoid / Do-Not Rules (one per line)</label>
+        <textarea
+          name="do_not_text"
+          rows="3"
+          placeholder="Never use vague corporate hype&#10;Never guess missing facts"
+          class="w-full resize-none rounded-xl border border-[var(--hairline)] bg-[var(--well-bg)] px-4 py-2.5 text-[13.5px] text-[var(--ink)] placeholder:text-[var(--ink-faint)] focus:outline-none"
+        ></textarea>
+      </div>
+
+      <div class="md:col-span-2">
+        <label class="mb-1.5 block text-[12.5px] font-semibold text-[var(--ink-muted)]">Reference Samples (optional, one per line)</label>
+        <textarea
+          name="samples_text"
+          rows="2"
+          placeholder="Example sentences showing your real voice..."
+          class="w-full resize-none rounded-xl border border-[var(--hairline)] bg-[var(--well-bg)] px-4 py-2.5 text-[13.5px] text-[var(--ink)] placeholder:text-[var(--ink-faint)] focus:outline-none"
+        ></textarea>
+      </div>
+
+      <div class="md:col-span-2 flex justify-end">
+        <button
+          type="submit"
+          class="prism-btn-primary rounded-2xl px-6 py-2.5 text-[14px] font-semibold"
+        >
+          Save Profile
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <!-- Existing Style Profiles List -->
+  <section class="grid grid-cols-1 gap-4 md:grid-cols-2">
+    {% for profile in profiles %}
+    <article class="prism-panel flex flex-col justify-between gap-4 rounded-[24px] p-5">
+      <div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="prism-chip-mono rounded-lg px-2.5 py-1 font-mono text-[11px] uppercase text-[var(--accent)]">
+            {{ profile.profile_type }} · {{ profile.visibility }}
+          </span>
+          <span class="font-mono text-[11.5px] {% if profile.is_active %}text-[var(--emerald)]{% else %}text-[var(--ink-faint)]{% endif %}">
+            {{ 'Active' if profile.is_active else 'Paused' }}
+          </span>
+        </div>
+
+        <h3 class="font-display mt-3 text-lg font-bold text-[var(--ink)]">{{ profile.name }}</h3>
+        <p class="mt-1.5 text-[14px] leading-relaxed text-[var(--ink-muted)]">{{ profile.summary }}</p>
+
+        {% if profile.principles_json %}
+        <ul class="mt-3 list-disc space-y-1 pl-5 text-[13px] text-[var(--ink-body)]">
+          {% for item in profile.principles_json %}
+          <li>{{ item }}</li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+      </div>
+
+      <div class="flex items-center gap-2 border-t border-[var(--hairline)] pt-3.5">
+        <button
+          type="button"
+          hx-post="/admin/ui/profiles/{{ profile.id }}/toggle"
+          hx-target="#admin-tab-content"
+          hx-swap="innerHTML"
+          class="prism-btn-soft flex-1 rounded-xl py-2 text-[13px] font-medium"
+        >
+          {{ 'Pause' if profile.is_active else 'Activate' }}
+        </button>
+        <button
+          type="button"
+          hx-post="/admin/ui/profiles/{{ profile.id }}/delete"
+          hx-target="#admin-tab-content"
+          hx-swap="innerHTML"
+          class="prism-btn-soft flex-1 rounded-xl py-2 text-[13px] font-medium text-[var(--danger)]"
+        >
+          Delete
+        </button>
+      </div>
+    </article>
+    {% else %}
+    <div class="prism-panel md:col-span-2 rounded-[26px] px-6 py-10 text-center text-[14.5px] text-[var(--ink-muted)]">
+      No Thinking or Writing profiles yet. Create your first profile above.
+    </div>
+    {% endfor %}
+  </section>
+</div>

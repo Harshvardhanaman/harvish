@@ -1,24 +1,20 @@
 # Harvish
 
-**Harvish** is the personal AI representative and interactive portfolio of **Harshvardhan Aman**.
+**Harvish** is the personal AI representative and interactive AI Engineering portfolio of **Harshvardhan Aman**.
 
 > *"If someone wants to understand Harshvardhan Aman, they can ask Harvish."*
 
 Harvish answers questions about Harshvardhan's background, skills, projects, thinking style, and writing voice using Retrieval-Augmented Generation (RAG) grounded strictly in documented knowledge—with source citations, zero fabrication, and database-enforced privacy boundaries.
 
-## Architecture (Python-First Monolith)
+## AI Engineering Capabilities Demonstrated
 
-- **Backend:** Python 3.15 + FastAPI + Uvicorn + Pydantic v2
-- **Frontend:** Jinja2 + HTMX + Tailwind CSS + Obsidian Prism 3D UI (`GET /`) with Light/Dark mode, XSS-safe Markdown, left-sidebar history/memory/bin, and a 3D Interactive Voice Persona
-- **Voice Engine:** Gemini multimodal audio transcription (`POST /api/v1/voice/transcribe`, accent & Hinglish friendly) + natural male neural TTS (`POST /api/v1/voice/speak` via `edge-tts`) synced to the 3D Web Audio core
-- **Database & Vector Search:** Neon PostgreSQL + `pgvector` (SQLAlchemy 2 + Alembic)
-- **RAG Pipeline:** Custom Python chunking, Gemini embeddings (`gemini-embedding-001`, 768d), SQL permission filtering, source citations & honest unknown fallback
-- **Memory, Logs & 3-Day Recycle Bin:** Owner-controlled long-term memories (`pgvector`), role-isolated multi-turn conversations, unanswered-question gap queue, and 3-day soft-delete Recycle Bin with Restore & Auto-Purge
-- **Thinking & Writing Profiles:** Owner-curated reasoning frameworks & writing-style anchors supporting `factual`, `thinking`, and `writing` chat modes with SQL privacy enforcement
-- **Persona Engine:** Version-controlled system prompts (`app/persona/prompts/v1.txt`, `v2.txt`) with strict grounding and prompt-injection defense
-- **Auth & Privacy:** Google Sign-In (`openid email profile` only) for `OWNER`, HMAC-hashed invite codes for `FRIEND`, revocable `HttpOnly` DB sessions, and SQL-enforced `PUBLIC / FRIENDS / PRIVATE / SECRET` boundaries
-- **AI Provider:** Modular `AIProvider` interface starting with Gemini API (`google-genai`)
-- **Knowledge Source:** Read-only Service Account sync pinned strictly to `Harvish/` on Google Drive (`.pdf`, Google Docs, `.md`, `.txt`)
+- **End-to-End Hybrid RAG (`pgvector`):** Custom paragraph-aware chunking, 768d L2-normalized Gemini embeddings (`gemini-embedding-001`), cosine similarity thresholding, structured citations, and zero-token unknown fallback
+- **Database-Enforced 4-Tier Privacy:** Google Sign-In (`openid email profile` only) for `OWNER`, HMAC-SHA256 hashed invite codes for `FRIEND`, revocable `HttpOnly` DB sessions, and SQL `WHERE visibility IN (...)` enforcement across `PUBLIC / FRIENDS / PRIVATE / SECRET`
+- **Multimodal 3D Voice Persona:** Real-time 3D Web Canvas neural core + Gemini multimodal audio transcription (`POST /api/v1/voice/transcribe`, accent & Hinglish friendly) + natural male Neural TTS (`edge-tts`) with live Web Audio reactivity
+- **Controlled Long-Term Memory & 3-Day Recycle Bin:** Owner-curated `pgvector` memories, role-isolated multi-turn conversations, unanswered-question gap queue, and 3-day soft-delete Recycle Bin with Restore & Auto-Purge
+- **Versioned Persona & Style Profiles:** Version-controlled system prompts (`v1.txt`, `v2.txt`) with prompt-injection defense + Thinking & Writing Style profiles (`factual`, `thinking`, `writing` modes)
+- **Owner Admin Control Center (`/admin`):** Visual Google Drive sync, indexed document inspection, 1-click knowledge-gap resolution into live embeddings, style profile manager, and Friend invite administration
+- **Clean Architecture & Automated Testing:** Vendor-agnostic `AIProvider`, `DriveClient`, `OAuthClient`, and `TTSProvider` interfaces backed by 44 isolated offline Pytest suites and Ruff linting
 
 ## Project Structure
 
@@ -38,11 +34,11 @@ harvish/
 │   ├── profiles/        # Owner-curated Thinking & Writing Style profiles
 │   ├── persona/         # Versioned Harvish prompts (v1, v2) & path-safe loader
 │   ├── rag/             # Chunker, embedding indexer, vector search & multi-mode RAG
-│   ├── web/             # Obsidian Prism 3D UI, sidebar history/bin, 3D voice & safe Markdown
+│   ├── web/             # Obsidian Prism 3D UI, Owner Admin Center (/admin), 3D voice & Markdown
 │   └── api/v1/          # Versioned API endpoints (/health, /auth, /chat, /voice, /knowledge, /memory, /conversations, /profiles)
 ├── scripts/             # CLI helpers (Drive sync, local file ingest, RAG evaluator)
 ├── docs/                # Architecture notes and RAG evaluation dataset
-├── tests/               # Offline automated tests (voice, 3-day bin, UI, auth, privacy, Drive, RAG)
+├── tests/               # 44 offline automated tests (admin, voice, 3-day bin, UI, auth, privacy, Drive, RAG)
 ├── alembic.ini          # Alembic runner configuration (no secrets)
 ├── pyproject.toml       # Dependencies, Ruff linter, and Pytest config
 ├── .env.example         # Safe environment variable template
@@ -73,7 +69,7 @@ alembic upgrade head
 # Sync and embed your Harvish/ Google Drive folder into Neon pgvector
 python scripts/sync_drive.py
 
-# Start the local development server (open [http://127.0.0.1:8000/](http://127.0.0.1:8000/) in your browser)
+# Start the local development server (open [http://127.0.0.1:8000/](http://127.0.0.1:8000/) or /admin)
 uvicorn app.main:app --reload
 
 # Run RAG retrieval quality evaluation against live Neon + Gemini
@@ -103,5 +99,6 @@ ruff check .
 - [x] **Phase 13:** Controlled Long-Term Memory & Conversation Logging
 - [x] **Phase 14 & 15:** Thinking & Writing Style Profiles (`v2` Persona & Multi-Mode Chat)
 - [x] **Phase 16:** Obsidian Prism 3D Web UI, Light/Dark Mode & Safe Markdown
-- [x] **Phase 17:** Left Sidebar History & Memory, 3-Day Recycle Bin, 3D Voice Persona (Gemini Smart Listen + Human Male Neural TTS)
-- [ ] **Phase 18:** Owner Admin Dashboard (Visual Drive Sync, Gap Queue, Invite & Profile Manager)
+- [x] **Phase 17:** Left Sidebar History & Memory, 3-Day Recycle Bin, 3D Voice Persona (Gemini Smart Listen + Male Neural TTS)
+- [x] **Phase 18:** Owner Admin Control Center (`/admin` — Visual Drive Sync, Gap Resolution, Profiles & Friend Invites)
+- [ ] **Phase 19:** Production Security Hardening (Rate Limiting, Security Headers & Deployment Readiness)
