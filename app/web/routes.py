@@ -250,17 +250,18 @@ def ui_delete_conversation(
     auth: AuthContext = Depends(get_current_auth),
     db: Session = Depends(get_db),
 ) -> HTMLResponse:
-    """Move a conversation into the 3-day Recycle Bin."""
-    conv_service.delete_conversation(db, conversation_id, auth=auth)
+    """Move a conversation into the 3-day Recycle Bin (idempotent on double-click)."""
+    try:
+        conv_service.delete_conversation(db, conversation_id, auth=auth)
+        notice = "Moved chat to Bin (kept 3 days)."
+    except AppError as exc:
+        if exc.code != "CONVERSATION_NOT_FOUND":
+            raise
+        notice = "Chat is already in the Recycle Bin."
     return templates.TemplateResponse(
         request=request,
         name="partials/sidebar_panel.html",
-        context=_sidebar_context(
-            db,
-            auth,
-            active_tab="chats",
-            notice="Moved chat to Bin (kept 3 days).",
-        ),
+        context=_sidebar_context(db, auth, active_tab="chats", notice=notice),
     )
 
 
@@ -276,12 +277,7 @@ def ui_restore_conversation(
     return templates.TemplateResponse(
         request=request,
         name="partials/sidebar_panel.html",
-        context=_sidebar_context(
-            db,
-            auth,
-            active_tab="bin",
-            notice="Chat restored.",
-        ),
+        context=_sidebar_context(db, auth, active_tab="bin", notice="Chat restored."),
     )
 
 
@@ -297,12 +293,7 @@ def ui_permanent_delete_conversation(
     return templates.TemplateResponse(
         request=request,
         name="partials/sidebar_panel.html",
-        context=_sidebar_context(
-            db,
-            auth,
-            active_tab="bin",
-            notice="Chat deleted forever.",
-        ),
+        context=_sidebar_context(db, auth, active_tab="bin", notice="Chat deleted forever."),
     )
 
 
@@ -345,16 +336,17 @@ def ui_delete_memory(
     db: Session = Depends(get_db),
 ) -> HTMLResponse:
     """Owner-only: soft-delete a memory into the 3-day Recycle Bin."""
-    memory_service.delete_memory(db, memory_id)
+    try:
+        memory_service.delete_memory(db, memory_id)
+        notice = "Memory moved to Bin (kept 3 days)."
+    except AppError as exc:
+        if exc.code != "MEMORY_NOT_FOUND":
+            raise
+        notice = "Memory is already in the Recycle Bin."
     return templates.TemplateResponse(
         request=request,
         name="partials/sidebar_panel.html",
-        context=_sidebar_context(
-            db,
-            auth,
-            active_tab="memory",
-            notice="Memory moved to Bin (kept 3 days).",
-        ),
+        context=_sidebar_context(db, auth, active_tab="memory", notice=notice),
     )
 
 
@@ -370,12 +362,7 @@ def ui_restore_memory(
     return templates.TemplateResponse(
         request=request,
         name="partials/sidebar_panel.html",
-        context=_sidebar_context(
-            db,
-            auth,
-            active_tab="bin",
-            notice="Memory restored.",
-        ),
+        context=_sidebar_context(db, auth, active_tab="bin", notice="Memory restored."),
     )
 
 
@@ -391,12 +378,7 @@ def ui_permanent_delete_memory(
     return templates.TemplateResponse(
         request=request,
         name="partials/sidebar_panel.html",
-        context=_sidebar_context(
-            db,
-            auth,
-            active_tab="bin",
-            notice="Memory deleted forever.",
-        ),
+        context=_sidebar_context(db, auth, active_tab="bin", notice="Memory deleted forever."),
     )
 
 

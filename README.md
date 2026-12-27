@@ -10,6 +10,7 @@ Harvish answers questions about Harshvardhan's background, skills, projects, thi
 
 - **Backend:** Python 3.15 + FastAPI + Uvicorn + Pydantic v2
 - **Frontend:** Jinja2 + HTMX + Tailwind CSS + Obsidian Prism 3D UI (`GET /`) with Light/Dark mode, XSS-safe Markdown, left-sidebar history/memory/bin, and a 3D Interactive Voice Persona
+- **Voice Engine:** Gemini multimodal audio transcription (`POST /api/v1/voice/transcribe`, accent & Hinglish friendly) + natural male neural TTS (`POST /api/v1/voice/speak` via `edge-tts`) synced to the 3D Web Audio core
 - **Database & Vector Search:** Neon PostgreSQL + `pgvector` (SQLAlchemy 2 + Alembic)
 - **RAG Pipeline:** Custom Python chunking, Gemini embeddings (`gemini-embedding-001`, 768d), SQL permission filtering, source citations & honest unknown fallback
 - **Memory, Logs & 3-Day Recycle Bin:** Owner-controlled long-term memories (`pgvector`), role-isolated multi-turn conversations, unanswered-question gap queue, and 3-day soft-delete Recycle Bin with Restore & Auto-Purge
@@ -30,6 +31,7 @@ harvish/
 │   ├── db/              # SQLAlchemy models (documents, chunks, memories, profiles, logs)
 │   ├── auth/            # Google OAuth, Friend invite codes, sessions & privacy guards
 │   ├── ai/              # Vendor-agnostic AIProvider interface & GeminiProvider
+│   ├── voice/           # Natural male Neural TTS provider & speech text cleaner
 │   ├── knowledge/       # Document cleaning (TXT/MD/PDF), deduplication & CRUD
 │   ├── ingestion/       # Scoped read-only Google Drive API v3 client & folder sync
 │   ├── memory/          # Controlled memories, conversation logs, gap queue & 3-day bin
@@ -37,10 +39,10 @@ harvish/
 │   ├── persona/         # Versioned Harvish prompts (v1, v2) & path-safe loader
 │   ├── rag/             # Chunker, embedding indexer, vector search & multi-mode RAG
 │   ├── web/             # Obsidian Prism 3D UI, sidebar history/bin, 3D voice & safe Markdown
-│   └── api/v1/          # Versioned API endpoints (/health, /auth, /chat, /knowledge, /memory, /conversations, /profiles)
+│   └── api/v1/          # Versioned API endpoints (/health, /auth, /chat, /voice, /knowledge, /memory, /conversations, /profiles)
 ├── scripts/             # CLI helpers (Drive sync, local file ingest, RAG evaluator)
 ├── docs/                # Architecture notes and RAG evaluation dataset
-├── tests/               # Offline automated tests (3-day bin, voice UI, auth, privacy, Drive, RAG)
+├── tests/               # Offline automated tests (voice, 3-day bin, UI, auth, privacy, Drive, RAG)
 ├── alembic.ini          # Alembic runner configuration (no secrets)
 ├── pyproject.toml       # Dependencies, Ruff linter, and Pytest config
 ├── .env.example         # Safe environment variable template
@@ -77,7 +79,7 @@ uvicorn app.main:app --reload
 # Run RAG retrieval quality evaluation against live Neon + Gemini
 python scripts/eval_rag.py --with-llm
 
-# Run offline automated tests (uses fake AI, fake Drive, fake OAuth & SQLite)
+# Run offline automated tests (uses fake AI, fake TTS, fake Drive, fake OAuth & SQLite)
 pytest
 
 # Check code quality and formatting rules
@@ -101,5 +103,5 @@ ruff check .
 - [x] **Phase 13:** Controlled Long-Term Memory & Conversation Logging
 - [x] **Phase 14 & 15:** Thinking & Writing Style Profiles (`v2` Persona & Multi-Mode Chat)
 - [x] **Phase 16:** Obsidian Prism 3D Web UI, Light/Dark Mode & Safe Markdown
-- [x] **Phase 17:** Left Sidebar History & Memory, 3-Day Recycle Bin & 3D Voice Persona
+- [x] **Phase 17:** Left Sidebar History & Memory, 3-Day Recycle Bin, 3D Voice Persona (Gemini Smart Listen + Human Male Neural TTS)
 - [ ] **Phase 18:** Owner Admin Dashboard (Visual Drive Sync, Gap Queue, Invite & Profile Manager)

@@ -44,7 +44,7 @@
     btn.addEventListener("click", () => setMode(btn.dataset.modeSelect));
   });
 
-  // Delegate clicks for starter cards and sidebar chat highlight.
+  // Delegate clicks for starter cards, sidebar chat highlight, and active-chat deletion cleanup.
   document.addEventListener("click", (event) => {
     const chip = event.target.closest("[data-starter-prompt]");
     if (chip && input && form) {
@@ -64,6 +64,16 @@
       });
       const row = convBtn.closest(".sidebar-item");
       if (row) row.classList.add("is-selected");
+      return;
+    }
+
+    // If user deletes the currently active conversation, clear conversation_id so next send works.
+    const deleteBtn = event.target.closest("[hx-post*='/ui/conversations/'][hx-post$='/delete']");
+    if (deleteBtn && convInput && convInput.value) {
+      const postUrl = deleteBtn.getAttribute("hx-post") || "";
+      if (postUrl.includes(convInput.value)) {
+        convInput.value = "";
+      }
     }
   });
 
@@ -96,7 +106,6 @@
     });
   }
 
-  // Re-mount 3D welcome core after reset, and auto-scroll after loading a past chat.
   document.body.addEventListener("htmx:afterSwap", () => {
     const voiceOverlay = document.getElementById("voice-overlay");
     const voiceOpen = voiceOverlay && !voiceOverlay.classList.contains("hidden");
@@ -108,7 +117,6 @@
     }
   });
 
-  // Listen for server HX-Trigger or Voice Mode sidebar refresh signals.
   document.body.addEventListener("harvish:sidebar-refresh", refreshSidebar);
 
   // Friend Invite Code Modal controls.

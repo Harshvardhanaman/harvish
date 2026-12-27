@@ -9,6 +9,7 @@ description = "Personal AI representative and portfolio of Harshvardhan Aman"
 requires-python = ">=3.12"
 dependencies = [
     "alembic>=1.20.0",
+    "edge-tts>=6.1.0",
     "fastapi>=0.168.0",
     "google-auth>=2.56.0",
     "google-genai>=3.12.0",

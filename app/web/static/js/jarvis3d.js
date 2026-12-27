@@ -62,7 +62,7 @@
         primary: "16, 185, 129",   // Resonant emerald
         secondary: "34, 211, 238", // Arctic cyan
         tertiary: "59, 130, 246",
-        coreGlow: "rgba(16, 185, 129, 0.34)",
+        coreGlow: "rgba(16, 185, 129, 0.36)",
       };
     }
     if (state === "listening") {
@@ -154,7 +154,7 @@
         state === "thinking"
           ? 0.032
           : state === "speaking"
-            ? 0.022
+            ? 0.02
             : state === "listening"
               ? 0.017
               : 0.009;
@@ -162,22 +162,21 @@
       smoothX += (pointerX - smoothX) * 0.06;
       smoothY += (pointerY - smoothY) * 0.06;
 
-      // Synthetic harmonic wave when speaking so the 3D core visibly talks aloud.
+      // Prefer real Web Audio analyser energy when available; gently pulse on fallback TTS.
       const targetAudio =
-        state === "speaking"
-          ? 0.35 + Math.abs(Math.sin(t * 7.5)) * 0.45 + Math.abs(Math.cos(t * 3.8)) * 0.2
+        state === "speaking" && audioLevel <= 0.01
+          ? 0.25 + Math.abs(Math.sin(t * 7.2)) * 0.35
           : audioLevel;
-      smoothAudio += (targetAudio - smoothAudio) * 0.18;
+      smoothAudio += (targetAudio - smoothAudio) * 0.2;
 
       const cx = width / 2;
       const cy = height / 2;
       const baseRadius = Math.min(width, height) * 0.29;
-      const pulse = 1 + Math.sin(t * 2.4) * 0.03 + smoothAudio * 0.2;
+      const pulse = 1 + Math.sin(t * 2.4) * 0.03 + smoothAudio * 0.22;
       const radius = baseRadius * pulse;
       const fov = 3.2;
       const pal = getPalette();
 
-      // Volumetric core ambient aura
       const aura = ctx.createRadialGradient(cx, cy, radius * 0.1, cx, cy, radius * 1.65);
       aura.addColorStop(0, pal.coreGlow);
       aura.addColorStop(0.55, `rgba(${pal.secondary}, 0.12)`);
@@ -187,12 +186,11 @@
       ctx.arc(cx, cy, radius * 1.65, 0, Math.PI * 2);
       ctx.fill();
 
-      // Three counter-rotating 3D gyroscopic rings
       drawRing(
         ctx,
         cx,
         cy,
-        radius * (1.36 + smoothAudio * 0.08),
+        radius * (1.36 + smoothAudio * 0.09),
         fov,
         1.12 + smoothY * 0.45,
         t * 0.8 + smoothX * 0.55,
@@ -228,20 +226,18 @@
         false
       );
 
-      // Project 3D neural sphere nodes with live audio displacement
       const rx = 0.35 + smoothY * 0.55 + Math.sin(t * 0.6) * 0.12;
       const ry = t + smoothX * 0.75;
       const projected = [];
 
       for (let i = 0; i < sphereNodes.length; i++) {
         const n = sphereNodes[i];
-        const amp = state === "thinking" ? 0.09 : 0.04 + smoothAudio * 0.16;
+        const amp = state === "thinking" ? 0.09 : 0.04 + smoothAudio * 0.18;
         const wave = 1 + Math.sin(t * 3.1 + n.phase) * amp;
         const p = rotate3D(n.x * wave, n.y * wave, n.z * wave, rx, ry, 0);
         projected.push(project(p, cx, cy, radius * 0.92, fov));
       }
 
-      // Synaptic lattice connections
       ctx.lineWidth = 0.85;
       const maxDistSq = Math.pow(radius * 0.3, 2);
       for (let i = 0; i < projected.length; i++) {
@@ -263,12 +259,11 @@
         }
       }
 
-      // Depth-sorted 3D nodes
       projected.sort((a, b) => b.z - a.z);
       for (let i = 0; i < projected.length; i++) {
         const pr = projected[i];
         const frontness = Math.max(0.18, Math.min(1, (1.2 - pr.z) * 0.55));
-        const dotRadius = 1.2 + frontness * (2.1 + smoothAudio * 1.1);
+        const dotRadius = 1.2 + frontness * (2.1 + smoothAudio * 1.2);
         const colorRGB = i % 5 === 0 ? pal.tertiary : i % 3 === 0 ? pal.secondary : pal.primary;
         ctx.fillStyle = `rgba(${colorRGB}, ${(0.25 + frontness * 0.75).toFixed(3)})`;
         ctx.beginPath();
@@ -276,7 +271,6 @@
         ctx.fill();
       }
 
-      // Inner luminous core lens
       const core = ctx.createRadialGradient(cx, cy, 1, cx, cy, radius * 0.42);
       core.addColorStop(0, `rgba(${pal.primary}, 0.9)`);
       core.addColorStop(0.5, `rgba(${pal.secondary}, 0.28)`);

@@ -4,8 +4,8 @@
   class="voice-stage fixed inset-0 z-50 hidden flex-col items-center justify-between p-5 sm:p-8"
   aria-hidden="true"
 >
-  <!-- Top Voice Header -->
-  <div class="flex w-full max-w-4xl items-center justify-between gap-3">
+  <!-- Top Voice Header & Controls -->
+  <div class="flex w-full max-w-5xl flex-wrap items-center justify-between gap-3">
     <div class="flex items-center gap-3">
       <span id="voice-status-dot" class="h-2.5 w-2.5 rounded-full bg-[var(--accent)] shadow-[0_0_12px_var(--accent)]"></span>
       <div>
@@ -16,15 +16,38 @@
       </div>
     </div>
 
-    <div class="flex items-center gap-2.5">
-      <label class="prism-btn-soft inline-flex cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2 text-[13px] font-medium">
-        <input type="checkbox" id="voice-handsfree-toggle" checked class="accent-cyan-400" />
-        <span>Hands-free loop</span>
+    <div class="flex flex-wrap items-center gap-2">
+      <!-- Human Male Neural Voice Selector -->
+      <select
+        id="voice-preset-select"
+        aria-label="Select Harvish male voice"
+        class="prism-btn-soft rounded-xl px-3 py-2 text-[12.5px] font-medium focus:outline-none"
+      >
+        <option value="jarvis_uk">Ryan · Jarvis British Male</option>
+        <option value="indian_male">Prabhat · Indian Male</option>
+        <option value="warm_us">Andrew · Warm Natural Male</option>
+        <option value="deep_us">Christopher · Deep Calm Male</option>
+      </select>
+
+      <!-- Listening Engine Selector (Browser en-IN saves Gemini quota; Gemini Smart Listen on demand) -->
+      <select
+        id="voice-stt-select"
+        aria-label="Select speech recognition engine"
+        class="prism-btn-soft rounded-xl px-3 py-2 text-[12.5px] font-medium focus:outline-none"
+      >
+        <option value="browser">Browser Fast (en-IN · 0 quota)</option>
+        <option value="gemini">Gemini Smart Listen (Accent &amp; Hinglish)</option>
+      </select>
+
+      <label class="prism-btn-soft inline-flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-[12.5px] font-medium">
+        <input type="checkbox" id="voice-handsfree-toggle" class="accent-cyan-400" />
+        <span>Hands-free</span>
       </label>
+
       <button
         type="button"
         id="close-voice-overlay"
-        class="prism-btn-soft rounded-xl px-4 py-2 text-[13.5px] font-medium"
+        class="prism-btn-soft rounded-xl px-4 py-2 text-[13px] font-medium"
       >
         Exit voice
       </button>
@@ -36,7 +59,7 @@
     <button
       type="button"
       id="voice-orb-trigger"
-      class="prism-stage relative flex h-[290px] w-[290px] cursor-pointer items-center justify-center rounded-full focus:outline-none sm:h-[360px] sm:w-[360px]"
+      class="prism-stage relative flex h-[280px] w-[280px] cursor-pointer items-center justify-center rounded-full focus:outline-none sm:h-[350px] sm:w-[350px]"
       aria-label="Tap to speak or stop Harvish"
     >
       <div class="prism-floor-grid voice-grid" aria-hidden="true"></div>
@@ -53,7 +76,7 @@
         id="voice-transcript"
         class="min-h-[28px] font-display text-xl font-medium text-[var(--ink)] sm:text-2xl"
       >
-        Say anything to Harvish...
+        Speak naturally to Harvish...
       </p>
       <div
         id="voice-reply-box"
