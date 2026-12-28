@@ -9,15 +9,18 @@ class Settings(BaseSettings):
     app_name: str = "Harvish"
     app_env: str = "development"
     app_debug: bool = True
+    enable_api_docs: bool = True
     allowed_origins: str = "http://localhost:8000,http://127.0.0.1:8000"
     database_url: str = ""
     gemini_api_key: str = ""
+    # Deep/balanced intelligence model + ultra-fast low-latency model (Flash-Lite).
     gemini_model: str = "gemini-helium"
+    gemini_fast_model: str = "gemini-3.5-flash-lite"
     gemini_embedding_model: str = "gemini-embedding-001"
     embedding_dimensions: int = 768
     rag_top_k: int = 4
     rag_min_similarity: float = 0.68
-    harvish_prompt_version: str = "v2"
+    harvish_prompt_version: str = "v3"
     harvish_drive_folder_id: str = ""
     harvish_drive_credentials_path: str = "credentials.json"
     # Optional inline JSON string used on cloud hosts where no key file sits on disk.

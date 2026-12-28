@@ -21,7 +21,7 @@ class FakeOAuthClient(OAuthClient):
         self.email = email
 
     def build_login_url(self, state: str) -> str:
-        return f"[https://accounts.google.com/fake?state=](https://accounts.google.com/fake?state=){state}"
+        return f"https://accounts.google.com/fake?state={state}"
 
     def exchange_code_for_email(self, code: str) -> tuple[str, bool]:
         return self.email, True
@@ -34,7 +34,7 @@ class WebTestAIProvider(AIProvider):
     embedding_dimensions = 768
 
     def generate(self, prompt: str, system_instruction: str | None = None) -> str:
-        return "Harshvardhan builds **FastAPI** backends:\n\n- Clean Python\n- `pgvector`"
+        return "He builds **FastAPI** backends:\n\n- Clean Python\n- `pgvector`"
 
     def embed(
         self,
@@ -92,16 +92,21 @@ def _login_owner(client: TestClient) -> None:
     assert res.status_code == 200
 
 
-def test_home_renders_studio_ui_dark_mode_and_assets(web_env: None) -> None:
+def test_home_renders_clean_gemini_clay_glass_ui_and_assets(web_env: None) -> None:
     client = TestClient(app)
 
     home = client.get("/")
     assert home.status_code == 200
     assert "Harvish" in home.text
     assert 'data-role="PUBLIC"' in home.text
+    assert 'id="header-model-select"' in home.text
     assert 'id="theme-toggle"' in home.text
+    assert 'id="close-voice-overlay"' in home.text
     assert "/static/css/clay.css" in home.text
     assert 'hx-post="/ui/chat/send"' in home.text
+    # Ensure clutter badges are removed from main canvas.
+    assert "Accessible Docs" not in home.text
+    assert "SQL-Enforced Privacy" not in home.text
 
     css = client.get("/static/css/clay.css")
     assert css.status_code == 200
@@ -121,7 +126,9 @@ def test_safe_markdown_formats_and_blocks_xss() -> None:
     assert "&lt;script&gt;alert(1)&lt;/script&gt;" in rendered
 
 
-def test_htmx_chat_renders_markdown_citations_and_escapes_xss(web_env: None) -> None:
+def test_htmx_chat_renders_clean_markdown_without_source_clutter_and_escapes_xss(
+    web_env: None,
+) -> None:
     owner_client = TestClient(app)
     _login_owner(owner_client)
     owner_client.post(
@@ -137,12 +144,17 @@ def test_htmx_chat_renders_markdown_citations_and_escapes_xss(web_env: None) -> 
     public_client = TestClient(app)
     reply = public_client.post(
         "/ui/chat/send",
-        data={"message": "Does he use FastAPI? <script>alert(1)</script>", "mode": "factual"},
+        data={
+            "message": "Does he use FastAPI? <script>alert(1)</script>",
+            "mode": "factual",
+            "model_tier": "fast",
+        },
     )
     assert reply.status_code == 200
     assert "<strong>FastAPI</strong>" in reply.text
     assert '<code class="md-code">pgvector</code>' in reply.text
-    assert "Harshvardhan — Memory: Fact (API Framework)" in reply.text
+    # Source footer should stay hidden in the chat UI.
+    assert "Harshvardhan — Memory: Fact (API Framework)" not in reply.text
     assert 'hx-swap-oob="true"' in reply.text
     assert "<script>alert(1)</script>" not in reply.text
     assert "&lt;script&gt;alert(1)&lt;/script&gt;" in reply.text
@@ -156,7 +168,6 @@ def test_ui_friend_modal_and_owner_oauth_redirect(web_env: None) -> None:
     owner_client = TestClient(app)
     app.dependency_overrides[get_oauth_client] = lambda: FakeOAuthClient("owner@example.com")
 
-    # 1. Owner Google Sign-In with ?next=/ redirects cleanly back to /.
     start = owner_client.get("/api/v1/auth/google/login?next=/", follow_redirects=False)
     assert start.status_code == 302
     state = start.cookies["harvish_oauth_state"]
@@ -170,7 +181,6 @@ def test_ui_friend_modal_and_owner_oauth_redirect(web_env: None) -> None:
     owner_home = owner_client.get("/")
     assert 'data-role="OWNER"' in owner_home.text
 
-    # 2. Open redirects like //evil.com MUST be ignored (falls back to JSON response).
     evil_client = TestClient(app)
     evil_start = evil_client.get(
         "/api/v1/auth/google/login?next=//evil.com",
@@ -184,7 +194,6 @@ def test_ui_friend_modal_and_owner_oauth_redirect(web_env: None) -> None:
     assert evil_cb.status_code == 200
     assert evil_cb.json()["role"] == "OWNER"
 
-    # 3. Friend login via HTMX modal sets cookie and returns HX-Redirect: /.
     invite = owner_client.post(
         "/api/v1/auth/invites",
         json={"label": "UI Friend", "max_uses": 1, "expires_in_days": 7},
@@ -201,7 +210,6 @@ def test_ui_friend_modal_and_owner_oauth_redirect(web_env: None) -> None:
     assert good.headers["hx-redirect"] == "/"
     assert 'data-role="FRIEND"' in friend_client.get("/").text
 
-    # 4. UI logout revokes session and redirects to / as PUBLIC.
     out = friend_client.post("/ui/auth/logout", follow_redirects=False)
     assert out.status_code == 303
     assert 'data-role="PUBLIC"' in friend_client.get("/").text

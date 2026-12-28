@@ -18,10 +18,11 @@ def create_app() -> FastAPI:
 
     app = FastAPI(
         title=settings.app_name,
-        version="0.1.0",
+        debug=settings.app_debug,
         # Hide interactive Swagger docs in production to reduce attack surface.
-        docs_url="/docs" if settings.app_debug else None,
-        redoc_url=None,
+        docs_url="/docs" if settings.enable_api_docs else None,
+        redoc_url="/redoc" if settings.enable_api_docs else None,
+        openapi_url="/openapi.json" if settings.enable_api_docs else None,
     )
 
     app.add_middleware(

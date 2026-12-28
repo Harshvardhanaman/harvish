@@ -10,6 +10,59 @@
     });
   }
 
+  // Gemini-style collapsible sidebar (desktop slider + mobile off-canvas drawer).
+  const sidebar = document.getElementById("app-sidebar");
+  const backdrop = document.getElementById("sidebar-backdrop");
+
+  function isDesktop() {
+    return window.innerWidth >= 1024;
+  }
+
+  function closeMobileSidebar() {
+    if (!sidebar || !backdrop) return;
+    sidebar.classList.remove("is-mobile-open");
+    backdrop.classList.add("hidden");
+  }
+
+  function toggleSidebar() {
+    if (!sidebar) return;
+    if (isDesktop()) {
+      sidebar.classList.toggle("is-desktop-collapsed");
+    } else {
+      const opening = !sidebar.classList.contains("is-mobile-open");
+      sidebar.classList.toggle("is-mobile-open", opening);
+      if (backdrop) backdrop.classList.toggle("hidden", !opening);
+    }
+  }
+
+  document.querySelectorAll("[data-sidebar-toggle]").forEach((btn) => {
+    btn.addEventListener("click", toggleSidebar);
+  });
+  if (backdrop) {
+    backdrop.addEventListener("click", closeMobileSidebar);
+  }
+
+  // Model speed tier selector synced across header, composer, and localStorage.
+  const modelSelect = document.getElementById("header-model-select");
+  const modelTierInput = document.getElementById("chat-model-tier-input");
+
+  try {
+    const savedTier = localStorage.getItem("harvish-model-tier");
+    if (savedTier && modelSelect && modelTierInput) {
+      modelSelect.value = savedTier;
+      modelTierInput.value = savedTier;
+    }
+  } catch (e) {}
+
+  if (modelSelect && modelTierInput) {
+    modelSelect.addEventListener("change", () => {
+      modelTierInput.value = modelSelect.value;
+      try {
+        localStorage.setItem("harvish-model-tier", modelSelect.value);
+      } catch (e) {}
+    });
+  }
+
   const form = document.getElementById("chat-form");
   const input = document.getElementById("chat-input");
   const modeInput = document.getElementById("chat-mode-input");
@@ -28,7 +81,7 @@
   function resizeInput() {
     if (!input) return;
     input.style.height = "auto";
-    input.style.height = Math.min(input.scrollHeight, 160) + "px";
+    input.style.height = Math.min(input.scrollHeight, 144) + "px";
   }
 
   function refreshSidebar() {
@@ -44,7 +97,6 @@
     btn.addEventListener("click", () => setMode(btn.dataset.modeSelect));
   });
 
-  // Delegate clicks for starter cards, sidebar chat highlight, and active-chat deletion cleanup.
   document.addEventListener("click", (event) => {
     const chip = event.target.closest("[data-starter-prompt]");
     if (chip && input && form) {
@@ -64,10 +116,14 @@
       });
       const row = convBtn.closest(".sidebar-item");
       if (row) row.classList.add("is-selected");
+      closeMobileSidebar();
       return;
     }
 
-    // If user deletes the currently active conversation, clear conversation_id so next send works.
+    if (event.target.closest("[data-close-mobile-drawer]")) {
+      closeMobileSidebar();
+    }
+
     const deleteBtn = event.target.closest("[hx-post*='/ui/conversations/'][hx-post$='/delete']");
     if (deleteBtn && convInput && convInput.value) {
       const postUrl = deleteBtn.getAttribute("hx-post") || "";
@@ -119,27 +175,32 @@
 
   document.body.addEventListener("harvish:sidebar-refresh", refreshSidebar);
 
-  // Friend Invite Code Modal controls.
-  const modal = document.getElementById("friend-modal");
-  const openModalBtn = document.getElementById("open-friend-modal");
-  const closeModalBtn = document.getElementById("close-friend-modal");
+  // Settings & Access Modal Controls.
+  const settingsModal = document.getElementById("settings-modal");
+  const closeSettingsBtn = document.getElementById("close-settings-modal");
 
-  function toggleModal(open) {
-    if (!modal) return;
-    modal.classList.toggle("hidden", !open);
-    modal.classList.toggle("flex", open);
-    modal.setAttribute("aria-hidden", open ? "false" : "true");
+  function toggleSettings(open) {
+    if (!settingsModal) return;
+    settingsModal.classList.toggle("hidden", !open);
+    settingsModal.classList.toggle("flex", open);
+    settingsModal.setAttribute("aria-hidden", open ? "false" : "true");
+    if (open) closeMobileSidebar();
   }
 
-  if (openModalBtn) openModalBtn.addEventListener("click", () => toggleModal(true));
-  if (closeModalBtn) closeModalBtn.addEventListener("click", () => toggleModal(false));
-  if (modal) {
-    modal.addEventListener("click", (event) => {
-      if (event.target === modal) toggleModal(false);
+  document.querySelectorAll("[data-open-settings]").forEach((btn) => {
+    btn.addEventListener("click", () => toggleSettings(true));
+  });
+  if (closeSettingsBtn) closeSettingsBtn.addEventListener("click", () => toggleSettings(false));
+  if (settingsModal) {
+    settingsModal.addEventListener("click", (event) => {
+      if (event.target === settingsModal) toggleSettings(false);
     });
   }
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") toggleModal(false);
+    if (event.key === "Escape") {
+      toggleSettings(false);
+      closeMobileSidebar();
+    }
   });
 
   window.HarvishUI = {

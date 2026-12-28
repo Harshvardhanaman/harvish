@@ -3,6 +3,8 @@
   const openVoiceBtn = document.getElementById("open-voice-mode");
   const composerVoiceBtn = document.getElementById("composer-voice-btn");
   const closeVoiceBtn = document.getElementById("close-voice-overlay");
+  const optionsToggleBtn = document.getElementById("voice-options-toggle");
+  const optionsPanel = document.getElementById("voice-options-panel");
   const orbTrigger = document.getElementById("voice-orb-trigger");
   const micBtn = document.getElementById("voice-mic-btn");
   const micLabel = document.getElementById("voice-mic-label");
@@ -13,7 +15,6 @@
   const statusText = document.getElementById("voice-status-text");
   const transcriptEl = document.getElementById("voice-transcript");
   const replyBox = document.getElementById("voice-reply-box");
-  const sourcesBar = document.getElementById("voice-sources-bar");
   const errorBanner = document.getElementById("voice-error-banner");
 
   if (!overlay) return;
@@ -21,7 +22,6 @@
   const SpeechRecognitionAPI =
     window.SpeechRecognition || window.webkitSpeechRecognition || null;
 
-  // Restore preferred male voice & speech engine from localStorage.
   try {
     const savedVoice = localStorage.getItem("harvish-voice-preset");
     if (savedVoice && voicePresetSelect) voicePresetSelect.value = savedVoice;
@@ -43,27 +43,29 @@
       } catch (e) {}
     });
   }
+  if (optionsToggleBtn && optionsPanel) {
+    optionsToggleBtn.addEventListener("click", () => {
+      const opening = optionsPanel.classList.contains("hidden");
+      optionsPanel.classList.toggle("hidden", !opening);
+      optionsPanel.classList.toggle("flex", opening);
+    });
+  }
 
   let isOpen = false;
   let isListening = false;
   let isProcessing = false;
   let isSpeaking = false;
 
-  // Gemini Smart Listen recorder state
   let mediaRecorder = null;
   let recordedChunks = [];
   let discardNextRecording = false;
   let maxRecordTimer = null;
-
-  // Browser en-IN recognition state
   let recognition = null;
 
-  // Shared Web Audio mic analyser state
   let mediaStream = null;
   let micAudioCtx = null;
   let micMeterId = null;
 
-  // Neural Male MP3 playback state
   let activeAudioEl = null;
   let activeAudioUrl = null;
   let playbackCtx = null;
@@ -78,11 +80,11 @@
     if (micLabel) {
       micLabel.textContent =
         state === "listening"
-          ? "Listening... (tap orb to send)"
+          ? "Listening · Tap to send"
           : state === "thinking"
             ? "Processing..."
             : state === "speaking"
-              ? "Speaking... (tap to interrupt)"
+              ? "Speaking · Tap to interrupt"
               : "Start listening";
     }
   }
@@ -191,11 +193,10 @@
     if (isOpen && handsfreeToggle && handsfreeToggle.checked) {
       startListening();
     } else {
-      setStatus("idle", "Ready · Tap orb or press Space to speak");
+      setStatus("idle", "Ready · Tap orb to speak");
     }
   }
 
-  // Strict Male-only browser voice fallback (never picks robotic female Zira/Aria).
   function pickMaleBrowserVoice() {
     if (!window.speechSynthesis) return null;
     const voices = window.speechSynthesis.getVoices();
@@ -220,11 +221,11 @@
     const utterance = new SpeechSynthesisUtterance(clean);
     const maleVoice = pickMaleBrowserVoice();
     if (maleVoice) utterance.voice = maleVoice;
-    utterance.rate = 1.0;
+    utterance.rate = 1.02;
     utterance.pitch = 0.88;
 
     isSpeaking = true;
-    setStatus("speaking", "Harvish is speaking · Tap orb to interrupt");
+    setStatus("speaking", "Speaking");
     utterance.onend = finishSpeakingCycle;
     utterance.onerror = finishSpeakingCycle;
     window.speechSynthesis.speak(utterance);
@@ -239,7 +240,7 @@
 
     stopSpeaking();
     const voiceKey = voicePresetSelect ? voicePresetSelect.value : "jarvis_uk";
-    setStatus("thinking", "Generating natural male voice...");
+    setStatus("thinking", "Generating voice...");
 
     try {
       const resp = await fetch("/api/v1/voice/speak", {
@@ -247,9 +248,7 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text: clean, voice: voiceKey }),
       });
-      if (!resp.ok) {
-        throw new Error("Neural TTS unavailable");
-      }
+      if (!resp.ok) throw new Error("Neural TTS unavailable");
 
       const blob = await resp.blob();
       if (!isOpen) return;
@@ -258,7 +257,6 @@
       const audioEl = new Audio(activeAudioUrl);
       activeAudioEl = audioEl;
 
-      // Feed real spoken MP3 audio into Web Audio AnalyserNode for live 3D orb sync.
       try {
         const AudioContextAPI = window.AudioContext || window.webkitAudioContext;
         if (AudioContextAPI) {
@@ -279,9 +277,7 @@
               sum += centered * centered;
             }
             const rms = Math.sqrt(sum / data.length);
-            if (window.Harvish3D) {
-              window.Harvish3D.setAudioLevel(Math.min(1, rms * 4.2));
-            }
+            if (window.Harvish3D) window.Harvish3D.setAudioLevel(Math.min(1, rms * 4.2));
             playbackMeterId = requestAnimationFrame(trackPlayback);
           }
           audioEl.onplay = () => trackPlayback();
@@ -289,7 +285,7 @@
       } catch (e) {}
 
       isSpeaking = true;
-      setStatus("speaking", "Harvish is speaking · Tap orb to interrupt");
+      setStatus("speaking", "Speaking · Tap orb to interrupt");
 
       audioEl.onended = () => {
         stopSpeaking();
@@ -302,18 +298,18 @@
 
       await audioEl.play();
     } catch (err) {
-      if (isOpen) {
-        speakBrowserFallback(clean);
-      }
+      if (isOpen) speakBrowserFallback(clean);
     }
   }
 
   async function postChatWithRecovery(cleaned, retryFresh) {
     const convInput = document.getElementById("conversation-id-input");
     const modeInput = document.getElementById("chat-mode-input");
+    const tierInput = document.getElementById("chat-model-tier-input");
     const payload = {
       message: cleaned,
       mode: modeInput ? modeInput.value : "factual",
+      model_tier: tierInput ? tierInput.value : "fast",
     };
     if (!retryFresh && convInput && convInput.value) {
       payload.conversation_id = convInput.value;
@@ -326,7 +322,6 @@
     });
     const data = await resp.json();
 
-    // Auto-recover if the active thread was deleted from the sidebar/bin.
     if (
       resp.status === 404 &&
       !retryFresh &&
@@ -343,13 +338,13 @@
   async function sendVoiceQuestion(spokenText) {
     const cleaned = spokenText.trim();
     if (!cleaned || isProcessing) {
-      if (!cleaned) setStatus("idle", "Didn't catch speech · Tap orb to speak again");
+      if (!cleaned) setStatus("idle", "Didn't catch speech · Tap orb");
       return;
     }
 
     isProcessing = true;
     showError("");
-    setStatus("thinking", "Retrieving verified knowledge...");
+    setStatus("thinking", "Thinking...");
     if (transcriptEl) transcriptEl.textContent = cleaned;
 
     try {
@@ -357,7 +352,7 @@
       if (!resp.ok) {
         const msg = (data && data.error && data.error.message) || "Voice request failed.";
         showError(msg);
-        setStatus("idle", "Ready · Tap orb to try again");
+        setStatus("idle", "Ready · Tap orb to retry");
         return;
       }
 
@@ -373,20 +368,11 @@
         replyBox.textContent = data.reply || "";
         replyBox.classList.remove("hidden");
       }
-      if (sourcesBar) {
-        sourcesBar.innerHTML = "";
-        (data.sources || []).forEach((src) => {
-          const pill = document.createElement("span");
-          pill.className = "prism-source-pill rounded-xl px-3 py-1 text-[12px] font-medium";
-          pill.textContent = src.label;
-          sourcesBar.appendChild(pill);
-        });
-      }
 
       await speakReply(data.reply || "");
     } catch (err) {
       showError("Network error while reaching Harvish.");
-      setStatus("idle", "Ready · Tap orb to try again");
+      setStatus("idle", "Ready · Tap orb to retry");
     } finally {
       isProcessing = false;
     }
@@ -394,13 +380,13 @@
 
   async function transcribeRecordedBlob(blob, mimeType) {
     if (!blob || blob.size < 1200 || isProcessing) {
-      if (!isProcessing) setStatus("idle", "No speech detected · Tap orb to speak");
+      if (!isProcessing) setStatus("idle", "No speech detected · Tap orb");
       return;
     }
 
     isProcessing = true;
-    setStatus("thinking", "Gemini is understanding your voice...");
-    if (transcriptEl) transcriptEl.textContent = "Transcribing your voice...";
+    setStatus("thinking", "Transcribing...");
+    if (transcriptEl) transcriptEl.textContent = "Transcribing...";
 
     try {
       const ext = mimeType.includes("mp4") ? "mp4" : mimeType.includes("ogg") ? "ogg" : "webm";
@@ -415,11 +401,11 @@
       if (!resp.ok) {
         const msg =
           resp.status === 429
-            ? "Gemini daily voice quota reached — switch to Browser Fast (en-IN) above."
+            ? "Quota reached — switch to Browser Fast (en-IN) in Voice Settings."
             : (data && data.error && data.error.message) || "Could not transcribe audio.";
         showError(msg);
         isProcessing = false;
-        setStatus("idle", "Quota limit · Switch to Browser Fast (en-IN)");
+        setStatus("idle", "Ready · Tap orb to retry");
         return;
       }
 
@@ -427,14 +413,14 @@
       isProcessing = false;
       if (!text) {
         if (transcriptEl) transcriptEl.textContent = "Didn't catch that — try speaking again.";
-        setStatus("idle", "Standby · Tap orb or press Space to speak");
+        setStatus("idle", "Ready · Tap orb to speak");
         return;
       }
       await sendVoiceQuestion(text);
     } catch (err) {
       isProcessing = false;
       showError("Network error while transcribing voice.");
-      setStatus("idle", "Ready · Tap orb to try again");
+      setStatus("idle", "Ready · Tap orb to retry");
     }
   }
 
@@ -463,16 +449,14 @@
     recordedChunks = [];
     discardNextRecording = false;
     isListening = true;
-    setStatus("listening", "Gemini Smart Listen · Speak naturally (pause or tap orb to send)");
-    if (transcriptEl) transcriptEl.textContent = "Listening to your voice...";
+    setStatus("listening", "Listening · Pause or tap orb");
+    if (transcriptEl) transcriptEl.textContent = "Listening...";
 
     const recorder = new MediaRecorder(mediaStream, { mimeType });
     mediaRecorder = recorder;
 
     recorder.ondataavailable = (event) => {
-      if (event.data && event.data.size > 0) {
-        recordedChunks.push(event.data);
-      }
+      if (event.data && event.data.size > 0) recordedChunks.push(event.data);
     };
 
     recorder.onstop = () => {
@@ -480,19 +464,17 @@
       const blob = new Blob(recordedChunks, { type: mimeType });
       recordedChunks = [];
       cleanupMicStream();
-      if (!shouldDiscard) {
-        transcribeRecordedBlob(blob, mimeType);
-      }
+      if (!shouldDiscard) transcribeRecordedBlob(blob, mimeType);
     };
 
-    recorder.start(200);
+    recorder.start(150);
 
     maxRecordTimer = setTimeout(() => {
       if (isListening && mediaRecorder && mediaRecorder.state === "recording") {
         isListening = false;
         mediaRecorder.stop();
       }
-    }, 20000);
+    }, 15000);
 
     try {
       const AudioContextAPI = window.AudioContext || window.webkitAudioContext;
@@ -516,9 +498,7 @@
             sum += centered * centered;
           }
           const rms = Math.sqrt(sum / data.length);
-          if (window.Harvish3D) {
-            window.Harvish3D.setAudioLevel(Math.min(1, rms * 4.8));
-          }
+          if (window.Harvish3D) window.Harvish3D.setAudioLevel(Math.min(1, rms * 4.8));
 
           const now = performance.now();
           if (rms > 0.024) {
@@ -526,7 +506,8 @@
             silenceStart = 0;
           } else if (heardSpeech && rms < 0.015) {
             if (!silenceStart) silenceStart = now;
-            if (now - silenceStart > 1400) {
+            // Snappy 950ms silence cutoff so voice feels responsive.
+            if (now - silenceStart > 950) {
               isListening = false;
               if (mediaRecorder && mediaRecorder.state === "recording") {
                 mediaRecorder.stop();
@@ -572,7 +553,7 @@
   function startBrowserFastListen() {
     if (isProcessing) return;
     if (!SpeechRecognitionAPI) {
-      showError("Browser speech recognition requires Chrome or Edge. Switch to Gemini Smart Listen.");
+      showError("Browser speech requires Chrome or Edge. Switch to Gemini Flash-Lite in Voice Settings.");
       setStatus("idle", "Browser speech unavailable");
       return;
     }
@@ -588,7 +569,7 @@
 
     let finalTranscript = "";
     isListening = true;
-    setStatus("listening", "Browser Fast (en-IN) · Speak naturally to Harvish");
+    setStatus("listening", "Listening · Speak naturally");
     if (transcriptEl) transcriptEl.textContent = "Listening...";
     startBrowserMicMeter();
 
@@ -596,11 +577,8 @@
       let interim = "";
       for (let i = event.resultIndex; i < event.results.length; i++) {
         const chunk = event.results[i][0].transcript;
-        if (event.results[i].isFinal) {
-          finalTranscript += chunk + " ";
-        } else {
-          interim += chunk;
-        }
+        if (event.results[i].isFinal) finalTranscript += chunk + " ";
+        else interim += chunk;
       }
       const preview = normalizeBrowserTranscript(finalTranscript + interim);
       if (transcriptEl && preview) transcriptEl.textContent = preview;
@@ -613,36 +591,30 @@
         showError(`Voice error: ${event.error}`);
       }
       stopListening(true);
-      setStatus("idle", "Standby · Tap orb or press Space to speak");
+      setStatus("idle", "Ready · Tap orb to speak");
     };
 
     recognition.onend = () => {
       const captured = normalizeBrowserTranscript(finalTranscript);
       stopListening(true);
       if (!isOpen) return;
-      if (captured) {
-        sendVoiceQuestion(captured);
-      } else {
-        setStatus("idle", "Standby · Tap orb or press Space to speak");
-      }
+      if (captured) sendVoiceQuestion(captured);
+      else setStatus("idle", "Ready · Tap orb to speak");
     };
 
     try {
       recognition.start();
     } catch (e) {
       stopListening(true);
-      setStatus("idle", "Standby · Tap orb to retry");
+      setStatus("idle", "Ready · Tap orb to retry");
     }
   }
 
   function startListening() {
     if (isProcessing) return;
     const mode = sttSelect ? sttSelect.value : "browser";
-    if (mode === "gemini") {
-      startGeminiSmartListen();
-    } else {
-      startBrowserFastListen();
-    }
+    if (mode === "gemini") startGeminiSmartListen();
+    else startBrowserFastListen();
   }
 
   function openVoiceMode() {
@@ -703,7 +675,7 @@
   if (stopSpeechBtn) {
     stopSpeechBtn.addEventListener("click", () => {
       stopSpeaking();
-      setStatus("idle", "Stopped · Tap orb or press Space to speak");
+      setStatus("idle", "Stopped · Tap orb to speak");
     });
   }
 

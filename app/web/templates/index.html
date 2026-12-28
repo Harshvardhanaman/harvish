@@ -1,189 +1,167 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="relative z-10 flex min-h-screen flex-col lg:h-screen lg:flex-row lg:overflow-hidden">
-  <!-- Left Command Sidebar: History, Memories & 3-Day Recycle Bin -->
-  <aside class="prism-sidebar flex w-full shrink-0 flex-col justify-between gap-4 p-5 lg:w-[320px] lg:overflow-hidden lg:p-5">
-    <!-- Brand + Theme Toggle -->
-    <div class="flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="prism-logo flex h-11 w-11 items-center justify-center rounded-2xl" aria-hidden="true">
-          <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M5.5 4.5v15" />
-            <path d="M18.5 4.5v15" />
-            <path d="M5.5 12h13" />
-            <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none" />
+<div
+  id="app-shell"
+  data-role="{{ auth.role.value }}"
+  class="relative z-10 flex h-dvh overflow-hidden"
+>
+  <!-- Mobile Drawer Backdrop -->
+  <div
+    id="sidebar-backdrop"
+    class="fixed inset-0 z-30 hidden bg-black/55 backdrop-blur-sm lg:hidden"
+    aria-hidden="true"
+  ></div>
+
+  <!-- Gemini-Style Collapsible Left Slider Drawer -->
+  <aside
+    id="app-sidebar"
+    class="prism-sidebar fixed inset-y-0 left-0 z-40 flex w-[288px] -translate-x-full flex-col justify-between gap-4 p-4 transition-all duration-200 ease-out lg:static lg:translate-x-0"
+  >
+    <div class="flex min-h-0 flex-1 flex-col gap-3.5">
+      <!-- Top Slider Bar: Close/Collapse + Brand -->
+      <div class="flex items-center justify-between px-1">
+        <button
+          type="button"
+          data-sidebar-toggle
+          class="prism-icon-btn inline-flex h-10 w-10 items-center justify-center rounded-full"
+          aria-label="Toggle navigation drawer"
+          title="Collapse menu"
+        >
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+            <path d="M4 7h16M4 12h16M4 17h16" />
           </svg>
-        </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="font-display text-xl font-bold tracking-tight text-[var(--ink)]">{{ app_name }}</h1>
-            <span class="prism-chip-mono rounded-md px-1.5 py-0.5 font-mono text-[11px] font-medium">
-              {{ prompt_version }}
-            </span>
+        </button>
+
+        <div class="flex items-center gap-2">
+          <div class="prism-logo flex h-8 w-8 items-center justify-center rounded-xl" aria-hidden="true">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5.5 4.5v15M18.5 4.5v15M5.5 12h13" />
+              <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none" />
+            </svg>
           </div>
-          <p class="text-[13px] text-[var(--ink-muted)]">Harshvardhan Aman</p>
+          <span class="font-display text-[17px] font-bold tracking-tight text-[var(--ink)]">{{ app_name }}</span>
         </div>
       </div>
 
+      <!-- Gemini-Style Pill: New Chat -->
       <button
         type="button"
-        id="theme-toggle"
-        class="prism-icon-btn inline-flex h-10 w-10 items-center justify-center rounded-xl"
-        aria-label="Toggle light and dark theme"
-        title="Switch light / dark theme"
+        hx-post="/ui/chat/reset"
+        hx-target="#chat-stream-inner"
+        hx-swap="innerHTML"
+        data-close-mobile-drawer
+        class="clay-glass-pill flex w-full items-center gap-3 rounded-full px-4 py-3 text-[14px] font-medium text-[var(--ink)]"
       >
-        <svg class="theme-icon-moon h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />
+        <svg class="h-4 w-4 text-[var(--accent)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <path d="M12 5v14M5 12h14" />
         </svg>
-        <svg class="theme-icon-sun hidden h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="4" />
-          <path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6" />
-        </svg>
+        <span>New chat</span>
       </button>
+
+      <!-- Live Chats / Memories / 3-Day Bin Panel -->
+      {% include "partials/sidebar_panel.html" %}
     </div>
 
-    <!-- Compact Role + Knowledge Strip -->
-    <div class="prism-panel flex items-center justify-between rounded-2xl px-3.5 py-2.5 text-[12.5px]">
-      <span
-        class="inline-flex items-center gap-1.5 font-medium text-[var(--ink)]"
-        data-role="{{ auth.role.value }}"
-        title="Access scope: {{ auth.allowed_visibilities | map(attribute='value') | join(', ') }}"
-      >
-        <span class="h-2 w-2 rounded-full {% if auth.role.value == 'OWNER' %}bg-[var(--accent)] shadow-[0_0_8px_var(--accent)]{% elif auth.role.value == 'FRIEND' %}bg-[var(--emerald)]{% else %}bg-[var(--ink-faint)]{% endif %}"></span>
-        {{ role_label }}
-      </span>
-      <span class="font-mono text-[11.5px] text-[var(--ink-muted)]">
-        {{ doc_count }} docs · {{ mem_count }} mem
-      </span>
-    </div>
-
-    <!-- Primary New Conversation Action -->
-    <button
-      type="button"
-      hx-post="/ui/chat/reset"
-      hx-target="#chat-stream-inner"
-      hx-swap="innerHTML"
-      class="prism-btn-soft flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-2.5 text-[14px] font-medium"
-    >
-      <svg class="h-4 w-4 text-[var(--accent)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 5v14" />
-        <path d="M5 12h14" />
-      </svg>
-      <span>New conversation</span>
-    </button>
-
-    <!-- Live Chats / Memories / 3-Day Recycle Bin Panel -->
-    {% include "partials/sidebar_panel.html" %}
-
-    <!-- Bottom Access Controls -->
-    <div class="space-y-2 border-t border-[var(--hairline)] pt-3">
-      {% if auth.role.value == 'PUBLIC' %}
-      <a
-        href="/api/v1/auth/google/login?next=/"
-        class="prism-btn-primary flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-2.5 text-[14px] font-semibold"
-      >
-        <span>Owner sign in</span>
-      </a>
+    <!-- Bottom Gemini-Style Settings & Help Footer -->
+    <div class="border-t border-[var(--hairline)] pt-3">
       <button
         type="button"
-        id="open-friend-modal"
-        class="prism-btn-soft flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-2 text-[13.5px] font-medium"
+        data-open-settings
+        class="sidebar-item flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-[14px] font-medium text-[var(--ink)]"
       >
-        <svg class="h-4 w-4 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="8" cy="15" r="4" />
-          <path d="M11 12l8-8M16 7l2 2M19 4l2 2" />
+        <svg class="h-[18px] w-[18px] text-[var(--ink-muted)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3" />
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
         </svg>
-        <span>Enter friend code</span>
+        <span>Settings &amp; Access</span>
       </button>
-      {% else %}
-        {% if auth.role.value == 'OWNER' %}
-        <a
-          href="/admin"
-          class="prism-btn-primary flex w-full items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-[13.5px] font-semibold"
-        >
-          <span>Owner Admin Center</span>
-        </a>
-        {% endif %}
-        <div class="flex gap-2">
-          {% if auth.role.value == 'OWNER' %}
-          <a
-            href="/docs"
-            class="prism-btn-soft flex flex-1 items-center justify-center rounded-xl px-3 py-2 text-[13px] font-medium"
-          >
-            API docs
-          </a>
-          {% endif %}
-          <form method="post" action="/ui/auth/logout" class="flex-1">
-            <button
-              type="submit"
-              class="prism-btn-soft flex w-full items-center justify-center rounded-xl px-3 py-2 text-[13px] font-medium text-[var(--danger)]"
-            >
-              Sign out
-            </button>
-          </form>
-        </div>
-      {% endif %}
     </div>
   </aside>
 
-  <!-- Right Main AI Stage -->
-  <main class="relative flex min-h-0 flex-1 flex-col">
-    <!-- Top Floating Mode & Voice Persona Bar -->
-    <header class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--hairline)] px-5 py-3.5 sm:px-8">
-      <div class="prism-well inline-flex items-center gap-1 rounded-2xl p-1" role="radiogroup" aria-label="Conversation mode">
+  <!-- Main Gemini-Style Stage -->
+  <main class="relative flex min-w-0 flex-1 flex-col">
+    <!-- Ultra-Clean Minimal Header (Zero Clutter) -->
+    <header class="flex items-center justify-between gap-2 px-3 py-3 sm:px-6">
+      <div class="flex items-center gap-2.5">
         <button
           type="button"
-          class="prism-segment is-active rounded-xl px-4 py-1.5 text-[13.5px] font-medium"
-          data-mode-select="factual"
+          id="header-menu-btn"
+          data-sidebar-toggle
+          class="prism-icon-btn inline-flex h-10 w-10 items-center justify-center rounded-full"
+          aria-label="Open navigation menu"
+          title="Menu"
         >
-          Factual
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+            <path d="M4 7h16M4 12h16M4 17h16" />
+          </svg>
         </button>
-        <button
-          type="button"
-          class="prism-segment rounded-xl px-4 py-1.5 text-[13.5px] font-medium"
-          data-mode-select="thinking"
-        >
-          Thinking
-        </button>
-        <button
-          type="button"
-          class="prism-segment rounded-xl px-4 py-1.5 text-[13.5px] font-medium"
-          data-mode-select="writing"
-        >
-          Writing
-        </button>
+
+        <!-- Gemini-Style Brand + Model Tier Picker -->
+        <div class="flex items-center gap-2">
+          <div class="prism-logo flex h-9 w-9 items-center justify-center rounded-xl" aria-hidden="true">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5.5 4.5v15M18.5 4.5v15M5.5 12h13" />
+              <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none" />
+            </svg>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="font-display text-lg font-bold tracking-tight text-[var(--ink)] sm:text-xl">{{ app_name }}</span>
+            <select
+              id="header-model-select"
+              aria-label="Select Harvish AI model speed"
+              class="clay-glass-select rounded-full px-3 py-1 text-[12.5px] font-medium text-[var(--ink-muted)] focus:outline-none"
+            >
+              <option value="fast">Fast · Flash-Lite</option>
+              <option value="balanced">Balanced · Helium</option>
+              <option value="deep">Deep · Helium Pro</option>
+            </select>
+          </div>
+        </div>
       </div>
 
-      <div class="flex items-center gap-3">
+      <!-- Right Controls: 3D Voice + Settings Icon -->
+      <div class="flex items-center gap-2">
         <button
           type="button"
           id="open-voice-mode"
-          class="prism-btn-primary inline-flex items-center gap-2 rounded-xl px-4 py-2 text-[13.5px] font-semibold"
+          class="prism-btn-primary inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-[13px] font-semibold sm:px-4"
         >
-          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
             <rect x="9" y="2" width="6" height="12" rx="3" />
-            <path d="M5 10a7 7 0 0 0 14 0" />
-            <path d="M12 19v3" />
+            <path d="M5 10a7 7 0 0 0 14 0M12 19v3" />
           </svg>
-          <span>3D Voice Mode</span>
+          <span class="hidden sm:inline">Voice</span>
+        </button>
+
+        <button
+          type="button"
+          data-open-settings
+          class="prism-icon-btn inline-flex h-10 w-10 items-center justify-center rounded-full"
+          aria-label="Open settings and account"
+          title="Settings"
+        >
+          <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+          </svg>
         </button>
       </div>
     </header>
 
-    <!-- Scrollable Chat Stream -->
-    <div id="chat-messages" class="flex-1 overflow-y-auto px-4 py-6 sm:px-8">
+    <!-- Scrollable Chat Canvas -->
+    <div id="chat-messages" class="flex-1 overflow-y-auto px-4 py-4 sm:px-8">
       <div id="chat-stream-inner" class="mx-auto max-w-3xl space-y-6">
         {% include "partials/chat_welcome.html" %}
       </div>
     </div>
 
-    <!-- Bottom Floating Glass Composer Dock -->
-    <div class="px-4 pb-5 pt-2 sm:px-8 sm:pb-6">
+    <!-- Bottom Gemini-Style Clay-Glass Floating Composer -->
+    <div class="px-3 pb-4 pt-1 sm:px-8 sm:pb-6">
       <div class="mx-auto max-w-3xl">
-        <div id="chat-loading" class="htmx-indicator mb-2.5 items-center gap-2.5 px-3 text-[13.5px] font-medium text-[var(--accent)]">
+        <div id="chat-loading" class="htmx-indicator mb-2 items-center gap-2.5 px-4 text-[13px] font-medium text-[var(--accent)]">
           <span class="prism-pulse"></span>
-          <span>Harvish is retrieving verified context...</span>
+          <span>Harvish is thinking...</span>
         </div>
 
         <form
@@ -195,47 +173,72 @@
         >
           <input type="hidden" id="conversation-id-input" name="conversation_id" value="" />
           <input type="hidden" id="chat-mode-input" name="mode" value="factual" />
+          <input type="hidden" id="chat-model-tier-input" name="model_tier" value="fast" />
 
-          <div class="prism-composer flex items-end gap-2.5 rounded-[26px] p-2.5 pl-5">
+          <div class="prism-composer rounded-[28px] px-4 pb-3 pt-3 sm:px-5">
             <textarea
               id="chat-input"
               name="message"
               rows="1"
               maxlength="2000"
               required
-              placeholder="Ask Harvish anything about Harshvardhan Aman..."
-              class="max-h-40 flex-1 resize-none bg-transparent py-2.5 text-[15.5px] leading-relaxed text-[var(--ink)] placeholder:text-[var(--ink-faint)] focus:outline-none"
+              placeholder="Ask Harvish..."
+              class="max-h-36 w-full resize-none bg-transparent text-[15.5px] leading-relaxed text-[var(--ink)] placeholder:text-[var(--ink-faint)] focus:outline-none"
             ></textarea>
 
-            <button
-              type="button"
-              id="composer-voice-btn"
-              class="prism-icon-btn inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl"
-              aria-label="Talk to 3D Harvish Voice Persona"
-              title="Open 3D Voice Persona"
-            >
-              <svg class="h-5 w-5 text-[var(--accent)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="9" y="2" width="6" height="12" rx="3" />
-                <path d="M5 10a7 7 0 0 0 14 0" />
-                <path d="M12 19v3" />
-              </svg>
-            </button>
+            <!-- Inline Bottom Bar Inside Composer (Gemini Style) -->
+            <div class="mt-2 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1" role="radiogroup" aria-label="Conversation mode">
+                <button
+                  type="button"
+                  class="prism-segment is-active rounded-full px-3 py-1 text-[12.5px] font-medium"
+                  data-mode-select="factual"
+                >
+                  Ask
+                </button>
+                <button
+                  type="button"
+                  class="prism-segment rounded-full px-3 py-1 text-[12.5px] font-medium"
+                  data-mode-select="thinking"
+                >
+                  Think
+                </button>
+                <button
+                  type="button"
+                  class="prism-segment rounded-full px-3 py-1 text-[12.5px] font-medium"
+                  data-mode-select="writing"
+                >
+                  Write
+                </button>
+              </div>
 
-            <button
-              type="submit"
-              id="chat-submit-btn"
-              class="prism-btn-primary inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl"
-              aria-label="Send message"
-            >
-              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 19V5" />
-                <path d="M6 11l6-6 6 6" />
-              </svg>
-            </button>
+              <div class="flex items-center gap-2">
+                <button
+                  type="button"
+                  id="composer-voice-btn"
+                  class="prism-icon-btn inline-flex h-10 w-10 items-center justify-center rounded-full"
+                  aria-label="Talk to 3D Harvish Voice Persona"
+                  title="3D Voice"
+                >
+                  <svg class="h-[18px] w-[18px] text-[var(--accent)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="9" y="2" width="6" height="12" rx="3" />
+                    <path d="M5 10a7 7 0 0 0 14 0M12 19v3" />
+                  </svg>
+                </button>
+
+                <button
+                  type="submit"
+                  id="chat-submit-btn"
+                  class="prism-btn-primary inline-flex h-10 w-10 items-center justify-center rounded-full"
+                  aria-label="Send message"
+                >
+                  <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 19V5M6 11l6-6 6 6" />
+                  </svg>
+                </button>
+              </div>
+            </div>
           </div>
-          <p class="mt-2.5 text-center text-[12px] text-[var(--ink-faint)]">
-            Grounded strictly in Harshvardhan's verified knowledge base · Enter to send, or click 3D Voice Mode to speak
-          </p>
         </form>
       </div>
     </div>
@@ -245,51 +248,113 @@
 <!-- 3D Voice Persona Overlay -->
 {% include "partials/voice_overlay.html" %}
 
-<!-- Friend Invite Code Modal -->
+<!-- Clean Clay-Glass Settings & Access Modal -->
 <div
-  id="friend-modal"
+  id="settings-modal"
   class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 p-4 backdrop-blur-md"
   aria-hidden="true"
 >
-  <div class="prism-panel w-full max-w-md rounded-[28px] p-7">
+  <div class="prism-panel w-full max-w-md rounded-[30px] p-6 sm:p-7">
     <div class="flex items-center justify-between">
-      <h3 class="font-display text-2xl font-bold text-[var(--ink)]">Friend Access</h3>
+      <h3 class="font-display text-xl font-bold text-[var(--ink)]">Settings</h3>
       <button
         type="button"
-        id="close-friend-modal"
-        class="prism-btn-soft rounded-xl px-3.5 py-1.5 text-[13px] font-medium"
+        id="close-settings-modal"
+        class="prism-icon-btn inline-flex h-9 w-9 items-center justify-center rounded-full"
+        aria-label="Close settings"
       >
-        Close
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M18 6L6 18M6 6l12 12" />
+        </svg>
       </button>
     </div>
-    <p class="mt-2.5 text-[14.5px] leading-relaxed text-[var(--ink-muted)]">
-      Enter an invite code from Harshvardhan to unlock friend-tier notes and memories.
-    </p>
 
-    <form
-      hx-post="/ui/auth/friend"
-      hx-target="#friend-modal-error"
-      hx-swap="innerHTML"
-      class="mt-5 space-y-4"
-    >
-      <div class="prism-well rounded-2xl px-4 py-3.5">
-        <input
-          type="text"
-          name="code"
-          required
-          autocomplete="off"
-          placeholder="HRV-XXXX-XXXX-XXXX"
-          class="w-full bg-transparent font-mono text-[15px] uppercase tracking-wider text-[var(--ink)] placeholder:text-[var(--ink-faint)] focus:outline-none"
-        />
+    <div class="mt-5 space-y-4">
+      <!-- Theme Switch Row -->
+      <div class="prism-well flex items-center justify-between rounded-2xl px-4 py-3.5">
+        <div>
+          <p class="text-[14px] font-semibold text-[var(--ink)]">Appearance</p>
+          <p class="text-[12.5px] text-[var(--ink-muted)]">Obsidian Dark / Titanium Light</p>
+        </div>
+        <button
+          type="button"
+          id="theme-toggle"
+          class="prism-icon-btn inline-flex h-10 w-10 items-center justify-center rounded-full"
+          aria-label="Toggle light and dark theme"
+        >
+          <svg class="theme-icon-moon h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />
+          </svg>
+          <svg class="theme-icon-sun hidden h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6" />
+          </svg>
+        </button>
       </div>
-      <div id="friend-modal-error"></div>
-      <button
-        type="submit"
-        class="prism-btn-primary w-full rounded-2xl py-3 text-[14.5px] font-semibold"
+
+      <!-- Account & Access Controls -->
+      {% if auth.role.value == 'PUBLIC' %}
+      <a
+        href="/api/v1/auth/google/login?next=/"
+        class="prism-btn-primary flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-3 text-[14px] font-semibold"
       >
-        Unlock access
-      </button>
-    </form>
+        <span>Sign in as Owner (Google)</span>
+      </a>
+
+      <details class="prism-well rounded-2xl p-4">
+        <summary class="cursor-pointer select-none text-[13.5px] font-semibold text-[var(--ink)]">
+          Have a Friend invite code?
+        </summary>
+        <form
+          hx-post="/ui/auth/friend"
+          hx-target="#friend-modal-error"
+          hx-swap="innerHTML"
+          class="mt-3 space-y-3"
+        >
+          <input
+            type="text"
+            name="code"
+            required
+            autocomplete="off"
+            placeholder="HRV-XXXX-XXXX-XXXX"
+            class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-3.5 py-2.5 font-mono text-[14px] uppercase tracking-wider text-[var(--ink)] placeholder:text-[var(--ink-faint)] focus:outline-none"
+          />
+          <div id="friend-modal-error"></div>
+          <button
+            type="submit"
+            class="prism-btn-primary w-full rounded-xl py-2.5 text-[13.5px] font-semibold"
+          >
+            Unlock Friend Access
+          </button>
+        </form>
+      </details>
+      {% else %}
+        {% if auth.role.value == 'OWNER' %}
+        <div class="grid grid-cols-2 gap-2.5">
+          <a
+            href="/admin"
+            class="prism-btn-primary flex items-center justify-center rounded-2xl py-3 text-[13.5px] font-semibold"
+          >
+            Admin Center
+          </a>
+          <a
+            href="/docs"
+            class="prism-btn-soft flex items-center justify-center rounded-2xl py-3 text-[13.5px] font-medium"
+          >
+            API Docs
+          </a>
+        </div>
+        {% endif %}
+        <form method="post" action="/ui/auth/logout">
+          <button
+            type="submit"
+            class="prism-btn-soft w-full rounded-2xl py-3 text-[14px] font-medium text-[var(--danger)]"
+          >
+            Sign out
+          </button>
+        </form>
+      {% endif %}
+    </div>
   </div>
 </div>
 {% endblock %}

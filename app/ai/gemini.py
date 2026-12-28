@@ -35,7 +35,7 @@ def _is_rate_limit(exc: Exception) -> bool:
 
 
 class GeminiProvider(AIProvider):
-    """Gemini implementation using the official Google GenAI SDK."""
+    """Multi-tier Gemini provider supporting Flash-Lite instant speed & Helium deep thinking."""
 
     provider_name = "gemini"
 
@@ -43,10 +43,12 @@ class GeminiProvider(AIProvider):
         self,
         api_key: str,
         model_name: str,
+        fast_model_name: str = "gemini-3.5-flash-lite",
         embedding_model: str = "gemini-embedding-001",
         embedding_dimensions: int = 768,
     ) -> None:
         self.model_name = model_name
+        self.fast_model_name = fast_model_name or model_name
         self.embedding_model = embedding_model
         self.embedding_dimensions = embedding_dimensions
         self._client = genai.Client(api_key=api_key)
@@ -57,7 +59,7 @@ class GeminiProvider(AIProvider):
         if _is_rate_limit(exc):
             raise AppError(
                 "AI_RATE_LIMITED",
-                "Gemini free-tier quota limit reached. Wait for reset or switch GEMINI_MODEL.",
+                "Gemini free-tier quota limit reached. Switch model tier or retry shortly.",
                 status_code=429,
             ) from None
         raise AppError(
@@ -66,12 +68,27 @@ class GeminiProvider(AIProvider):
             status_code=502,
         ) from None
 
-    def generate(self, prompt: str, system_instruction: str | None = None) -> str:
+    def resolve_tier(self, tier: str) -> tuple[str, str]:
+        """Map UI speed tier ('fast' | 'balanced' | 'deep') to (model_id, thinking_level)."""
+        normalized = tier.strip().lower()
+        if normalized == "deep":
+            return self.model_name, "high"
+        if normalized == "balanced":
+            return self.model_name, "low"
+        return self.fast_model_name, "minimal"
+
+    def _run_interaction(
+        self,
+        prompt: str,
+        system_instruction: str | None,
+        model_id: str,
+        thinking_level: str,
+    ) -> str:
         params: dict[str, Any] = {
-            "model": self.model_name,
+            "model": model_id,
             "input": prompt,
-            # Keep calls stateless and opt out of server-side interaction storage.
             "store": False,
+            "generation_config": {"thinking_level": thinking_level},
         }
         if system_instruction:
             params["system_instruction"] = system_instruction
@@ -85,6 +102,20 @@ class GeminiProvider(AIProvider):
         if not reply:
             raise AppError("AI_EMPTY_RESPONSE", "AI returned an empty reply.", status_code=502)
         return reply
+
+    def generate(self, prompt: str, system_instruction: str | None = None) -> str:
+        model_id, thinking_level = self.resolve_tier("fast")
+        return self._run_interaction(prompt, system_instruction, model_id, thinking_level)
+
+    def generate_with_tier(
+        self,
+        prompt: str,
+        system_instruction: str | None = None,
+        tier: str = "fast",
+    ) -> tuple[str, str]:
+        model_id, thinking_level = self.resolve_tier(tier)
+        reply = self._run_interaction(prompt, system_instruction, model_id, thinking_level)
+        return reply, model_id
 
     def embed(
         self,
@@ -100,7 +131,6 @@ class GeminiProvider(AIProvider):
             output_dimensionality=self.embedding_dimensions,
         )
 
-        # Gemini accepts up to 100 strings per embed_content batch.
         for start in range(0, len(texts), EMBED_BATCH_SIZE):
             batch = texts[start : start + EMBED_BATCH_SIZE]
             try:
@@ -120,7 +150,7 @@ class GeminiProvider(AIProvider):
         return vectors
 
     def transcribe_audio(self, audio_bytes: bytes, mime_type: str) -> str:
-        """Listen to raw audio directly via Gemini for natural accent & name accuracy."""
+        """Transcribe raw audio using the ultra-fast Flash-Lite model with minimal thinking."""
         if not audio_bytes:
             return ""
 
@@ -129,26 +159,26 @@ class GeminiProvider(AIProvider):
 
         try:
             interaction = self._client.interactions.create(
-                model=self.model_name,
+                model=self.fast_model_name,
                 input=[
                     {"type": "text", "text": TRANSCRIBE_PROMPT},
                     {"type": "audio", "data": encoded, "mime_type": clean_mime},
                 ],
+                generation_config={"thinking_level": "minimal"},
                 store=False,
             )
             return (interaction.output_text or "").strip().strip('"').strip()
         except Exception as first_exc:
-            # Never waste a second call if Gemini already returned 429 rate-limited.
             if _is_rate_limit(first_exc):
                 self._raise_provider_error(first_exc, "transcribe")
             logger.warning(
-                "Gemini interactions audio fallback triggered (%s); trying generate_content",
+                "Fast audio interactions fallback triggered (%s); trying generate_content",
                 first_exc,
             )
 
         try:
             response = self._client.models.generate_content(
-                model=self.model_name,
+                model=self.fast_model_name,
                 contents=[
                     TRANSCRIBE_PROMPT,
                     types.Part.from_bytes(data=audio_bytes, mime_type=clean_mime),

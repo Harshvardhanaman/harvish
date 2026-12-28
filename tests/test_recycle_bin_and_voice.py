@@ -189,8 +189,9 @@ def test_sidebar_tabs_load_chat_and_voice_persona_ui(bin_env: Session) -> None:
     conv_id = owner_client.get("/api/v1/conversations").json()[0]["id"]
     loaded = owner_client.get(f"/ui/conversations/{conv_id}")
     assert loaded.status_code == 200
-    assert "Loaded conversation" in loaded.text
+    assert f'value="{conv_id}"' in loaded.text
     assert "FastAPI?" in loaded.text
+    assert "Harvish remembers this cleanly." in loaded.text
 
     # Move chat to 3-day Recycle Bin via sidebar, then empty bin.
     trashed = owner_client.post(f"/ui/conversations/{conv_id}/delete")

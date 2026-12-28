@@ -1,19 +1,19 @@
 :root {
-  /* Light Theme — Titanium Ice */
-  --canvas: #f3f6fb;
-  --sidebar-bg: rgba(248, 250, 254, 0.9);
-  --surface-hi: #ffffff;
-  --surface-lo: #edf2f9;
-  --well-bg: #e7eef7;
-  --composer-bg: rgba(255, 255, 255, 0.92);
-  --voice-bg: rgba(243, 246, 251, 0.96);
+  /* Light Theme — Titanium Clay-Glass */
+  --canvas: #eef3fa;
+  --sidebar-bg: rgba(247, 250, 255, 0.78);
+  --surface-hi: rgba(255, 255, 255, 0.88);
+  --surface-lo: rgba(235, 242, 252, 0.78);
+  --well-bg: rgba(226, 234, 246, 0.68);
+  --composer-bg: rgba(255, 255, 255, 0.84);
+  --voice-bg: rgba(238, 243, 250, 0.96);
 
   --ink: #0b1220;
   --ink-body: #1e293b;
   --ink-muted: #475569;
   --ink-faint: #64748b;
-  --hairline: rgba(15, 23, 42, 0.09);
-  --border-spec: rgba(255, 255, 255, 0.92);
+  --hairline: rgba(15, 23, 42, 0.08);
+  --border-spec: rgba(255, 255, 255, 0.95);
 
   --accent: #0284c7;
   --accent-2: #2563eb;
@@ -22,9 +22,18 @@
   --amber: #d97706;
   --danger: #dc2626;
 
-  --shadow-lg: 0 18px 40px -16px rgba(15, 23, 42, 0.14);
-  --shadow-sm: 0 6px 18px -8px rgba(15, 23, 42, 0.12);
-  --glow-accent: 0 10px 26px -8px rgba(2, 132, 199, 0.35);
+  --clay-shadow:
+    12px 14px 28px rgba(15, 23, 42, 0.1),
+    -8px -8px 20px rgba(255, 255, 255, 0.88),
+    inset 1.5px 1.5px 3px rgba(255, 255, 255, 0.92),
+    inset -2px -2px 5px rgba(148, 163, 184, 0.14);
+  --clay-shadow-sm:
+    6px 8px 16px rgba(15, 23, 42, 0.09),
+    -4px -4px 12px rgba(255, 255, 255, 0.85),
+    inset 1px 1px 2px rgba(255, 255, 255, 0.9);
+  --glow-accent:
+    0 10px 26px -6px rgba(2, 132, 199, 0.38),
+    inset 1.5px 2px 4px rgba(255, 255, 255, 0.42);
 
   --warn-bg: #fef2f2;
   --warn-border: rgba(220, 38, 38, 0.24);
@@ -34,21 +43,21 @@
 }
 
 html.dark {
-  /* Dark Theme — Obsidian Prism */
-  --canvas: #06080e;
-  --sidebar-bg: rgba(10, 14, 23, 0.88);
-  --surface-hi: #121826;
-  --surface-lo: #0b101b;
-  --well-bg: #0a0e18;
-  --composer-bg: rgba(15, 21, 34, 0.88);
-  --voice-bg: rgba(5, 7, 13, 0.95);
+  /* Dark Theme — Obsidian Jarvis Clay-Glass */
+  --canvas: #060911;
+  --sidebar-bg: rgba(11, 16, 27, 0.78);
+  --surface-hi: rgba(24, 32, 50, 0.72);
+  --surface-lo: rgba(13, 19, 32, 0.76);
+  --well-bg: rgba(9, 13, 23, 0.72);
+  --composer-bg: rgba(18, 25, 41, 0.78);
+  --voice-bg: rgba(5, 8, 15, 0.96);
 
   --ink: #f8fafc;
   --ink-body: #e2e8f0;
   --ink-muted: #94a3b8;
   --ink-faint: #64748b;
-  --hairline: rgba(148, 163, 184, 0.14);
-  --border-spec: rgba(255, 255, 255, 0.11);
+  --hairline: rgba(148, 163, 184, 0.15);
+  --border-spec: rgba(255, 255, 255, 0.13);
 
   --accent: #22d3ee;
   --accent-2: #3b82f6;
@@ -57,11 +66,20 @@ html.dark {
   --amber: #f59e0b;
   --danger: #f87171;
 
-  --shadow-lg: 0 24px 54px -18px rgba(0, 0, 0, 0.72);
-  --shadow-sm: 0 10px 24px -10px rgba(0, 0, 0, 0.58);
-  --glow-accent: 0 10px 30px -6px rgba(34, 211, 238, 0.36);
+  --clay-shadow:
+    14px 18px 36px rgba(0, 0, 0, 0.65),
+    -6px -6px 18px rgba(56, 189, 248, 0.05),
+    inset 1.5px 1.5px 2px rgba(255, 255, 255, 0.12),
+    inset -2px -3px 6px rgba(0, 0, 0, 0.48);
+  --clay-shadow-sm:
+    8px 10px 22px rgba(0, 0, 0, 0.52),
+    inset 1px 1px 1.5px rgba(255, 255, 255, 0.11),
+    inset -1.5px -2px 4px rgba(0, 0, 0, 0.42);
+  --glow-accent:
+    0 10px 28px -5px rgba(34, 211, 238, 0.38),
+    inset 1.5px 2px 4px rgba(255, 255, 255, 0.35);
 
-  --warn-bg: rgba(127, 29, 29, 0.28);
+  --warn-bg: rgba(127, 29, 29, 0.32);
   --warn-border: rgba(248, 113, 113, 0.32);
   --warn-ink: #fecaca;
   --code-bg: rgba(148, 163, 184, 0.14);
@@ -86,28 +104,39 @@ body {
 .prism-canvas {
   background-color: var(--canvas);
   background-image:
-    radial-gradient(ellipse 60% 45% at 62% 8%, rgba(34, 211, 238, 0.13) 0%, transparent 65%),
-    radial-gradient(ellipse 48% 42% at 18% 85%, rgba(59, 130, 246, 0.11) 0%, transparent 65%),
-    radial-gradient(ellipse 42% 38% at 88% 82%, rgba(16, 185, 129, 0.08) 0%, transparent 65%);
+    radial-gradient(ellipse 65% 48% at 58% 6%, rgba(34, 211, 238, 0.13) 0%, transparent 65%),
+    radial-gradient(ellipse 50% 44% at 15% 86%, rgba(59, 130, 246, 0.11) 0%, transparent 65%),
+    radial-gradient(ellipse 44% 40% at 88% 82%, rgba(16, 185, 129, 0.08) 0%, transparent 65%);
 }
 
 html:not(.dark) .prism-canvas {
   background-image:
-    radial-gradient(ellipse 60% 45% at 62% 8%, rgba(14, 165, 233, 0.12) 0%, transparent 65%),
-    radial-gradient(ellipse 48% 42% at 18% 85%, rgba(37, 99, 235, 0.09) 0%, transparent 65%),
-    radial-gradient(ellipse 42% 38% at 88% 82%, rgba(5, 150, 105, 0.07) 0%, transparent 65%);
+    radial-gradient(ellipse 65% 48% at 58% 6%, rgba(14, 165, 233, 0.12) 0%, transparent 65%),
+    radial-gradient(ellipse 50% 44% at 15% 86%, rgba(37, 99, 235, 0.09) 0%, transparent 65%),
+    radial-gradient(ellipse 44% 40% at 88% 82%, rgba(5, 150, 105, 0.07) 0%, transparent 65%);
 }
 
+/* Gemini-style Frosted Clay-Glass Sidebar Slider */
 .prism-sidebar {
   background: var(--sidebar-bg);
-  backdrop-filter: blur(20px);
-  border-bottom: 1px solid var(--hairline);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border-right: 1px solid var(--hairline);
+}
+
+.prism-sidebar.is-mobile-open {
+  transform: translateX(0);
 }
 
 @media (min-width: 1024px) {
-  .prism-sidebar {
-    border-bottom: 0;
-    border-right: 1px solid var(--hairline);
+  .prism-sidebar.is-desktop-collapsed {
+    width: 0;
+    padding-left: 0;
+    padding-right: 0;
+    border-right-width: 0;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
   }
 }
 
@@ -123,11 +152,11 @@ html:not(.dark) .prism-canvas {
 }
 
 .sidebar-item.is-selected {
-  border-color: rgba(34, 211, 238, 0.4);
+  border-color: rgba(34, 211, 238, 0.42);
 }
 
 .sidebar-action {
-  opacity: 0.55;
+  opacity: 0.6;
   transition: opacity 0.15s ease, color 0.15s ease;
 }
 
@@ -135,10 +164,26 @@ html:not(.dark) .prism-canvas {
   opacity: 1;
 }
 
-.prism-panel {
-  background: linear-gradient(160deg, var(--surface-hi), var(--surface-lo));
+/* Claymorphism + Glassmorphism Fusion Surfaces */
+.prism-panel,
+.clay-glass-pill {
+  background: linear-gradient(155deg, var(--surface-hi), var(--surface-lo));
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--border-spec);
+  box-shadow: var(--clay-shadow-sm);
+  transition: transform 0.15s ease, border-color 0.18s ease;
+}
+
+.clay-glass-pill:hover {
+  transform: translateY(-1px);
+  border-color: rgba(34, 211, 238, 0.45);
+}
+
+.clay-glass-select {
+  background: var(--well-bg);
   border: 1px solid var(--hairline);
-  box-shadow: var(--shadow-sm), inset 0 1px 0 var(--border-spec);
+  backdrop-filter: blur(14px);
 }
 
 .prism-well {
@@ -147,20 +192,19 @@ html:not(.dark) .prism-canvas {
 }
 
 .prism-logo {
-  background: linear-gradient(135deg, rgba(34, 211, 238, 0.18), rgba(59, 130, 246, 0.22));
-  border: 1px solid rgba(34, 211, 238, 0.35);
+  background: linear-gradient(135deg, rgba(34, 211, 238, 0.2), rgba(59, 130, 246, 0.24));
+  border: 1px solid rgba(34, 211, 238, 0.38);
   color: var(--accent);
-  box-shadow: var(--glow-accent), inset 0 1px 1px rgba(255, 255, 255, 0.25);
+  box-shadow: var(--glow-accent);
 }
 
 .prism-headline {
-  background: linear-gradient(125deg, var(--ink) 20%, var(--accent) 68%, var(--accent-2) 100%);
+  background: linear-gradient(125deg, var(--ink) 18%, var(--accent) 68%, var(--accent-2) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
-/* 3D perspective stage + floor grid */
 .prism-stage {
   perspective: 900px;
 }
@@ -168,8 +212,8 @@ html:not(.dark) .prism-canvas {
 .prism-floor-grid {
   position: absolute;
   bottom: 4px;
-  width: 240px;
-  height: 110px;
+  width: 220px;
+  height: 100px;
   border-radius: 50%;
   background-image:
     linear-gradient(var(--grid-line) 1px, transparent 1px),
@@ -183,22 +227,25 @@ html:not(.dark) .prism-canvas {
 
 .voice-stage {
   background: var(--voice-bg);
-  backdrop-filter: blur(26px);
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
 }
 
 .voice-grid {
-  width: 340px;
-  height: 150px;
+  width: 300px;
+  height: 135px;
   bottom: 0;
 }
 
-/* 3D-tilting starter cards */
+/* 3D Clay-Glass Tilt Cards */
 .prism-tilt-card {
   position: relative;
   overflow: hidden;
   background: linear-gradient(155deg, var(--surface-hi), var(--surface-lo));
-  border: 1px solid var(--hairline);
-  box-shadow: var(--shadow-sm), inset 0 1px 0 var(--border-spec);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--border-spec);
+  box-shadow: var(--clay-shadow-sm);
   transition: transform 0.16s ease-out, border-color 0.2s ease, box-shadow 0.2s ease;
   transform-style: preserve-3d;
 }
@@ -208,8 +255,8 @@ html:not(.dark) .prism-canvas {
   position: absolute;
   inset: 0;
   background: radial-gradient(
-    260px circle at var(--mx, 50%) var(--my, 50%),
-    rgba(34, 211, 238, 0.14),
+    240px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(34, 211, 238, 0.15),
     transparent 65%
   );
   opacity: 0;
@@ -218,8 +265,8 @@ html:not(.dark) .prism-canvas {
 }
 
 .prism-tilt-card:hover {
-  border-color: rgba(34, 211, 238, 0.48);
-  box-shadow: var(--shadow-lg), 0 0 0 1px rgba(34, 211, 238, 0.16);
+  border-color: rgba(34, 211, 238, 0.5);
+  box-shadow: var(--clay-shadow), 0 0 0 1px rgba(34, 211, 238, 0.18);
 }
 
 .prism-tilt-card:hover::before {
@@ -229,7 +276,7 @@ html:not(.dark) .prism-canvas {
 .prism-btn-primary {
   background: linear-gradient(135deg, var(--accent), var(--accent-2));
   color: var(--accent-ink);
-  box-shadow: var(--glow-accent), inset 0 1px 1px rgba(255, 255, 255, 0.35);
+  box-shadow: var(--glow-accent);
   transition: transform 0.15s ease, filter 0.15s ease;
 }
 
@@ -239,15 +286,16 @@ html:not(.dark) .prism-canvas {
 }
 
 .prism-btn-primary:active {
-  transform: translateY(1px) scale(0.98);
+  transform: translateY(1px) scale(0.97);
 }
 
 .prism-btn-soft,
 .prism-icon-btn {
   background: linear-gradient(155deg, var(--surface-hi), var(--surface-lo));
+  backdrop-filter: blur(14px);
   border: 1px solid var(--hairline);
   color: var(--ink);
-  box-shadow: var(--shadow-sm), inset 0 1px 0 var(--border-spec);
+  box-shadow: var(--clay-shadow-sm);
   transition: transform 0.14s ease, border-color 0.16s ease;
 }
 
@@ -274,28 +322,31 @@ html:not(.dark) .prism-canvas {
 
 .prism-composer {
   background: var(--composer-bg);
-  backdrop-filter: blur(18px);
-  border: 1px solid var(--hairline);
-  box-shadow: var(--shadow-lg), inset 0 1px 0 var(--border-spec);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid var(--border-spec);
+  box-shadow: var(--clay-shadow);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .prism-composer:focus-within {
-  border-color: rgba(34, 211, 238, 0.55);
-  box-shadow: var(--shadow-lg), 0 0 0 3px rgba(34, 211, 238, 0.12);
+  border-color: rgba(34, 211, 238, 0.58);
+  box-shadow: var(--clay-shadow), 0 0 0 3px rgba(34, 211, 238, 0.14);
 }
 
 .prism-bubble-user {
   background: linear-gradient(135deg, var(--accent), var(--accent-2));
   color: var(--accent-ink);
   font-weight: 500;
-  box-shadow: var(--glow-accent), inset 0 1px 1px rgba(255, 255, 255, 0.3);
+  box-shadow: var(--glow-accent);
 }
 
 .prism-bubble-bot {
-  background: linear-gradient(165deg, var(--surface-hi), var(--surface-lo));
-  border: 1px solid var(--hairline);
-  box-shadow: var(--shadow-sm), inset 0 1px 0 var(--border-spec);
+  background: linear-gradient(160deg, var(--surface-hi), var(--surface-lo));
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--border-spec);
+  box-shadow: var(--clay-shadow-sm);
 }
 
 .prism-card-warn {
@@ -310,13 +361,6 @@ html:not(.dark) .prism-canvas {
   color: var(--ink-muted);
 }
 
-.prism-source-pill {
-  background: var(--well-bg);
-  border: 1px solid var(--hairline);
-  color: var(--ink-body);
-}
-
-/* Theme toggle icon swap */
 html.dark .theme-icon-moon {
   display: none;
 }
@@ -325,7 +369,7 @@ html.dark .theme-icon-sun {
   display: block;
 }
 
-/* Rendered Markdown prose inside Harvish replies */
+/* Rendered Markdown prose */
 .md-prose p {
   margin-bottom: 0.85rem;
 }
@@ -336,7 +380,7 @@ html.dark .theme-icon-sun {
 
 .md-prose h4 {
   font-family: "Space Grotesk", "Inter", sans-serif;
-  margin-top: 1.15rem;
+  margin-top: 1.1rem;
   margin-bottom: 0.45rem;
   font-size: 1.05rem;
   font-weight: 600;
@@ -381,7 +425,7 @@ html.dark .theme-icon-sun {
 .md-prose .md-pre {
   margin: 0.8rem 0;
   padding: 1rem 1.15rem;
-  border-radius: 0.95rem;
+  border-radius: 1rem;
   overflow-x: auto;
   background: var(--well-bg);
   border: 1px solid var(--hairline);

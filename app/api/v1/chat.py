@@ -14,17 +14,18 @@ from app.memory.conversations import (
     get_recent_history,
     log_chat_turn,
 )
-from app.rag.pipeline import ChatMode, answer_question
+from app.rag.pipeline import ChatMode, ModelTier, answer_question
 
 router = APIRouter(tags=["chat"])
 
 
 class ChatRequest(BaseModel):
-    """Incoming user message with optional conversation_id and interaction mode."""
+    """Incoming user message with optional conversation_id, mode, and speed tier."""
 
     message: str = Field(..., min_length=1, max_length=2000)
     conversation_id: uuid.UUID | None = None
     mode: ChatMode = ChatMode.FACTUAL
+    model_tier: ModelTier = ModelTier.FAST
 
     @field_validator("message")
     @classmethod
@@ -50,6 +51,7 @@ class ChatResponse(BaseModel):
     grounded: bool
     role: str
     mode: str
+    model_tier: str
     provider: str
     model: str
     prompt_version: str
@@ -76,13 +78,13 @@ def chat(
         db=db,
         provider=provider,
         question=payload.message,
-        # Enforced inside PostgreSQL BEFORE any chunk, memory, or profile reaches the LLM.
         allowed_visibilities=auth.allowed_visibilities,
         top_k=settings.rag_top_k,
         min_similarity=settings.rag_min_similarity,
         prompt_version=settings.harvish_prompt_version,
         history=history,
         mode=payload.mode,
+        model_tier=payload.model_tier,
     )
     log_chat_turn(db=db, conversation=conversation, question=payload.message, result=result)
 
@@ -93,6 +95,7 @@ def chat(
         grounded=result.grounded,
         role=auth.role.value,
         mode=result.mode,
+        model_tier=result.model_tier,
         provider=result.provider,
         model=result.model,
         prompt_version=result.prompt_version,

@@ -13,10 +13,14 @@ services:
         value: production
       - key: APP_DEBUG
         value: "false"
+      - key: ENABLE_API_DOCS
+        value: "true"
       - key: HARVISH_PROMPT_VERSION
-        value: v2
+        value: v3
       - key: GEMINI_MODEL
         value: gemini-helium
+      - key: GEMINI_FAST_MODEL
+        value: gemini-3.5-flash-lite
       - key: GEMINI_EMBEDDING_MODEL
         value: gemini-embedding-001
       - key: EMBEDDING_DIMENSIONS

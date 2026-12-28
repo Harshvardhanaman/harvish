@@ -24,6 +24,14 @@ class ChatMode(StrEnum):
     WRITING = "writing"
 
 
+class ModelTier(StrEnum):
+    """Speed vs. reasoning depth tiers routed inside the AIProvider."""
+
+    FAST = "fast"
+    BALANCED = "balanced"
+    DEEP = "deep"
+
+
 @dataclass
 class SourceCitation:
     label: str
@@ -40,6 +48,7 @@ class RAGResult:
     model: str
     prompt_version: str
     mode: str
+    model_tier: str
 
 
 def format_source_label(category: str, title: str) -> str:
@@ -120,12 +129,10 @@ def build_rag_prompt(
     """Wrap retrieved facts, memories, history, and style profiles as untrusted data blocks."""
     blocks: list[str] = []
     for idx, mem in enumerate(memory_hits or [], start=1):
-        label = format_memory_label(mem.memory_type, mem.title)
-        blocks.append(f"[Verified Memory {idx}: {label}]\n{mem.content}")
+        blocks.append(f"[Note {idx}]\n{mem.content}")
 
     for idx, hit in enumerate(hits, start=1):
-        label = format_source_label(hit.category, hit.document_title)
-        blocks.append(f"[Source {idx}: {label}]\n{hit.content}")
+        blocks.append(f"[Fact {idx}]\n{hit.content}")
 
     if blocks:
         context_text = "\n\n---\n\n".join(blocks)
@@ -173,19 +180,17 @@ def answer_question(
     allowed_visibilities: list[Visibility] | None = None,
     top_k: int = 4,
     min_similarity: float = 0.68,
-    prompt_version: str = "v2",
+    prompt_version: str = "v3",
     history: list[tuple[str, str]] | None = None,
     memory_top_k: int = 3,
     mode: ChatMode = ChatMode.FACTUAL,
+    model_tier: ModelTier = ModelTier.FAST,
 ) -> RAGResult:
     """Run role-filtered RAG across documents, memories, and Thinking/Writing profiles."""
     if allowed_visibilities is None:
         allowed_visibilities = [Visibility.PUBLIC]
 
-    # Validate prompt version up front so misconfiguration fails loudly.
     system_prompt = load_prompt(prompt_version)
-
-    # Embed the question once and reuse the vector across chunks and memories.
     query_vec = provider.embed([question], task_type="RETRIEVAL_QUERY")[0]
 
     hits = search_chunks(
@@ -211,7 +216,6 @@ def answer_question(
     writing_profiles: list[StyleProfile] = []
 
     if mode == ChatMode.FACTUAL:
-        # Factual mode stays strict: zero doc/memory matches -> zero LLM tokens spent.
         if not hits and not memory_hits:
             return RAGResult(
                 reply=UNKNOWN_REPLY,
@@ -221,6 +225,7 @@ def answer_question(
                 model=provider.model_name,
                 prompt_version=prompt_version,
                 mode=mode.value,
+                model_tier=model_tier.value,
             )
         writing_profiles = get_active_profiles(db, allowed_visibilities, StyleProfileType.WRITING)
     elif mode == ChatMode.THINKING:
@@ -237,6 +242,7 @@ def answer_question(
                 model=provider.model_name,
                 prompt_version=prompt_version,
                 mode=mode.value,
+                model_tier=model_tier.value,
             )
     else:
         writing_profiles = get_active_profiles(db, allowed_visibilities, StyleProfileType.WRITING)
@@ -249,6 +255,7 @@ def answer_question(
                 model=provider.model_name,
                 prompt_version=prompt_version,
                 mode=mode.value,
+                model_tier=model_tier.value,
             )
 
     prompt = build_rag_prompt(
@@ -260,14 +267,19 @@ def answer_question(
         thinking_profiles=thinking_profiles,
         writing_profiles=writing_profiles,
     )
-    reply = provider.generate(prompt=prompt, system_instruction=system_prompt)
+    reply, model_used = provider.generate_with_tier(
+        prompt=prompt,
+        system_instruction=system_prompt,
+        tier=model_tier.value,
+    )
     used_profiles = [*thinking_profiles, *writing_profiles]
     return RAGResult(
         reply=reply,
         sources=_dedupe_sources(hits, memory_hits, used_profiles),
         grounded=True,
         provider=provider.provider_name,
-        model=provider.model_name,
+        model=model_used,
         prompt_version=prompt_version,
         mode=mode.value,
+        model_tier=model_tier.value,
     )

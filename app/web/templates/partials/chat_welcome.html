@@ -8,40 +8,33 @@
 />
 {% endif %}
 
-<div id="welcome-state" class="flex flex-col items-center py-4 text-center sm:py-8">
-  <!-- 3D Perspective Holographic Core Stage -->
-  <div class="prism-stage relative mb-5 flex h-[230px] w-[230px] items-center justify-center sm:h-[260px] sm:w-[260px]">
+<div id="welcome-state" class="flex flex-col items-center py-4 text-center sm:py-10">
+  <!-- Interactive 3D Jarvis Neural Core -->
+  <div class="prism-stage relative mb-4 flex h-[210px] w-[210px] items-center justify-center sm:h-[250px] sm:w-[250px]">
     <div class="prism-floor-grid" aria-hidden="true"></div>
     <canvas id="jarvis-core" class="relative z-10 h-full w-full" aria-label="Interactive 3D Harvish neural core"></canvas>
   </div>
 
-  <h2 class="font-display prism-headline text-3xl font-bold tracking-tight sm:text-[42px] sm:leading-[1.12]">
-    Ask Harvish.
+  <h2 class="font-display prism-headline text-3xl font-bold tracking-tight sm:text-[42px] sm:leading-[1.15]">
+    Hi, I'm Harvish.
   </h2>
-  <p class="mt-3 max-w-xl text-[15.5px] leading-relaxed text-[var(--ink-muted)] sm:text-[16px]">
-    Personal AI representative of Harshvardhan Aman — grounded in synced documents,
-    curated memories, and documented engineering thinking.
+  <p class="mt-2.5 max-w-lg text-[15px] leading-relaxed text-[var(--ink-muted)] sm:text-[16px]">
+    Ask anything about Harshvardhan Aman—his work, engineering thinking, or projects.
   </p>
 
-  <!-- 3D Perspective Tilt Prompt Cards -->
-  <div class="mt-8 grid w-full grid-cols-1 gap-3.5 text-left sm:grid-cols-2">
+  <!-- Tactile Clay-Glass Starter Prompts -->
+  <div class="mt-7 grid w-full grid-cols-1 gap-3 text-left sm:grid-cols-2">
     {% for item in starter_prompts %}
     <button
       type="button"
       data-tilt-card
-      class="prism-tilt-card group flex items-center justify-between gap-4 rounded-2xl px-5 py-4"
+      class="prism-tilt-card group flex items-center justify-between gap-3 rounded-[22px] px-5 py-4"
       data-starter-prompt="{{ item.prompt }}"
       data-starter-mode="{{ item.mode }}"
     >
-      <div class="min-w-0">
-        <p class="text-[15px] font-semibold text-[var(--ink)]">{{ item.label }}</p>
-        <p class="mt-1 font-mono text-[12px] uppercase tracking-wider text-[var(--accent)]">
-          {{ item.mode }}
-        </p>
-      </div>
-      <svg class="h-5 w-5 shrink-0 text-[var(--ink-faint)] transition-transform duration-200 group-hover:translate-x-1 group-hover:text-[var(--accent)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M5 12h14" />
-        <path d="M13 6l6 6-6 6" />
+      <span class="text-[14.5px] font-medium text-[var(--ink)]">{{ item.label }}</span>
+      <svg class="h-4 w-4 shrink-0 text-[var(--ink-faint)] transition-transform duration-200 group-hover:translate-x-1 group-hover:text-[var(--accent)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M5 12h14M13 6l6 6-6 6" />
       </svg>
     </button>
     {% endfor %}

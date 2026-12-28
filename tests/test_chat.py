@@ -10,6 +10,7 @@ from app.ai.base import AIProvider
 from app.ai.factory import get_ai_provider
 from app.auth.dependencies import AuthContext, require_owner
 from app.auth.permissions import allowed_visibilities_for
+from app.core.config import get_settings
 from app.db.base import Base
 from app.db.models import UserRole
 from app.db.session import get_db
@@ -32,7 +33,7 @@ class RecordingAIProvider(AIProvider):
 
     def generate(self, prompt: str, system_instruction: str | None = None) -> str:
         self.generate_calls.append((prompt, system_instruction))
-        return "Harshvardhan uses Python and FastAPI."
+        return "He builds backend APIs with Python and FastAPI."
 
     def embed(
         self,
@@ -54,7 +55,12 @@ class RecordingAIProvider(AIProvider):
 
 
 @pytest.fixture
-def fake_provider() -> Generator[RecordingAIProvider, None, None]:
+def fake_provider(
+    monkeypatch: pytest.MonkeyPatch,
+) -> Generator[RecordingAIProvider, None, None]:
+    monkeypatch.setenv("HARVISH_PROMPT_VERSION", "v3")
+    get_settings.cache_clear()
+
     engine = create_engine(
         "sqlite:///:memory:",
         connect_args={"check_same_thread": False},
@@ -73,7 +79,6 @@ def fake_provider() -> Generator[RecordingAIProvider, None, None]:
     provider = RecordingAIProvider()
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides[get_ai_provider] = lambda: provider
-    # Allow test seeding via /knowledge while keeping /chat unauthenticated (PUBLIC).
     app.dependency_overrides[require_owner] = lambda: AuthContext(
         role=UserRole.OWNER,
         subject="owner@test.local",
@@ -82,6 +87,7 @@ def fake_provider() -> Generator[RecordingAIProvider, None, None]:
     yield provider
     app.dependency_overrides.clear()
     Base.metadata.drop_all(engine)
+    get_settings.cache_clear()
 
 
 def _seed_doc(title: str, category: str, visibility: str, content: str) -> None:
@@ -114,8 +120,9 @@ def test_chat_answers_from_public_rag_with_citations(fake_provider: RecordingAIP
     assert body["grounded"] is True
     assert body["role"] == "PUBLIC"
     assert body["mode"] == "factual"
-    assert body["prompt_version"] == "v2"
-    assert body["reply"] == "Harshvardhan uses Python and FastAPI."
+    assert body["model_tier"] == "fast"
+    assert body["prompt_version"] == "v3"
+    assert body["reply"] == "He builds backend APIs with Python and FastAPI."
     assert body["sources"] == [
         {
             "label": "Harshvardhan — Skills (Backend Stack)",
@@ -127,7 +134,7 @@ def test_chat_answers_from_public_rag_with_citations(fake_provider: RecordingAIP
     sent_prompt, sent_system = fake_provider.generate_calls[0]
     assert "<retrieved_context>" in sent_prompt
     assert sent_system is not None
-    assert "Harshvardhan Aman is your creator and owner" in sent_system
+    assert "Harshvardhan Aman is your creator and boss" in sent_system
 
 
 def test_chat_returns_unknown_fallback_and_blocks_private_docs(
@@ -147,10 +154,9 @@ def test_chat_returns_unknown_fallback_and_blocks_private_docs(
     assert body["grounded"] is False
     assert body["role"] == "PUBLIC"
     assert body["mode"] == "factual"
-    assert body["prompt_version"] == "v2"
+    assert body["prompt_version"] == "v3"
     assert body["reply"] == UNKNOWN_REPLY
     assert body["sources"] == []
-    # No LLM call should be spent when zero authorized chunks match.
     assert fake_provider.generate_calls == []
 
 

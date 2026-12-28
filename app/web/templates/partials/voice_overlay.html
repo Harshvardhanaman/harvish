@@ -1,65 +1,78 @@
-<!-- Full-Screen 3D Interactive Voice Persona Stage -->
+<!-- Full-Screen 3D Interactive Voice Persona Stage (Mobile + Desktop) -->
 <div
   id="voice-overlay"
-  class="voice-stage fixed inset-0 z-50 hidden flex-col items-center justify-between p-5 sm:p-8"
+  class="voice-stage fixed inset-0 z-50 hidden flex-col justify-between p-4 sm:p-8"
   aria-hidden="true"
 >
-  <!-- Top Voice Header & Controls -->
-  <div class="flex w-full max-w-5xl flex-wrap items-center justify-between gap-3">
-    <div class="flex items-center gap-3">
-      <span id="voice-status-dot" class="h-2.5 w-2.5 rounded-full bg-[var(--accent)] shadow-[0_0_12px_var(--accent)]"></span>
-      <div>
-        <p class="font-display text-lg font-bold text-[var(--ink)]">Harvish Voice Persona</p>
-        <p id="voice-status-text" class="font-mono text-[12px] uppercase tracking-wider text-[var(--ink-muted)]">
-          Standby · Tap orb or press Space to speak
-        </p>
-      </div>
-    </div>
+  <!-- Top Bar: Always-Visible Back Button + Collapsible Voice Options -->
+  <div class="mx-auto flex w-full max-w-4xl items-center justify-between gap-3">
+    <button
+      type="button"
+      id="close-voice-overlay"
+      class="prism-btn-soft inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-[14px] font-semibold"
+      aria-label="Go back to chat"
+    >
+      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M19 12H5M12 19l-7-7 7-7" />
+      </svg>
+      <span>Back</span>
+    </button>
 
-    <div class="flex flex-wrap items-center gap-2">
-      <!-- Human Male Neural Voice Selector -->
-      <select
-        id="voice-preset-select"
-        aria-label="Select Harvish male voice"
-        class="prism-btn-soft rounded-xl px-3 py-2 text-[12.5px] font-medium focus:outline-none"
-      >
-        <option value="jarvis_uk">Ryan · Jarvis British Male</option>
-        <option value="indian_male">Prabhat · Indian Male</option>
-        <option value="warm_us">Andrew · Warm Natural Male</option>
-        <option value="deep_us">Christopher · Deep Calm Male</option>
-      </select>
+    <p id="voice-status-text" class="truncate text-center font-mono text-[12px] uppercase tracking-wider text-[var(--accent)]">
+      Ready · Tap orb to speak
+    </p>
 
-      <!-- Listening Engine Selector (Browser en-IN saves Gemini quota; Gemini Smart Listen on demand) -->
-      <select
-        id="voice-stt-select"
-        aria-label="Select speech recognition engine"
-        class="prism-btn-soft rounded-xl px-3 py-2 text-[12.5px] font-medium focus:outline-none"
-      >
-        <option value="browser">Browser Fast (en-IN · 0 quota)</option>
-        <option value="gemini">Gemini Smart Listen (Accent &amp; Hinglish)</option>
-      </select>
+    <button
+      type="button"
+      id="voice-options-toggle"
+      class="prism-icon-btn inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full"
+      aria-label="Voice settings"
+      title="Voice settings"
+    >
+      <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3" />
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+      </svg>
+    </button>
+  </div>
 
-      <label class="prism-btn-soft inline-flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-[12.5px] font-medium">
-        <input type="checkbox" id="voice-handsfree-toggle" class="accent-cyan-400" />
-        <span>Hands-free</span>
-      </label>
+  <!-- Collapsible Voice Options Drawer (Clean on Mobile!) -->
+  <div
+    id="voice-options-panel"
+    class="prism-panel mx-auto mt-3 hidden w-full max-w-2xl flex-wrap items-center justify-center gap-2.5 rounded-2xl p-3"
+  >
+    <select
+      id="voice-preset-select"
+      aria-label="Select Harvish male voice"
+      class="prism-btn-soft rounded-xl px-3 py-2 text-[12.5px] font-medium focus:outline-none"
+    >
+      <option value="jarvis_uk">Ryan · Jarvis British Male</option>
+      <option value="indian_male">Prabhat · Indian Male</option>
+      <option value="warm_us">Andrew · Warm Natural Male</option>
+      <option value="deep_us">Christopher · Deep Calm Male</option>
+    </select>
 
-      <button
-        type="button"
-        id="close-voice-overlay"
-        class="prism-btn-soft rounded-xl px-4 py-2 text-[13px] font-medium"
-      >
-        Exit voice
-      </button>
-    </div>
+    <select
+      id="voice-stt-select"
+      aria-label="Select speech recognition engine"
+      class="prism-btn-soft rounded-xl px-3 py-2 text-[12.5px] font-medium focus:outline-none"
+    >
+      <option value="browser">Browser Fast (en-IN · Instant)</option>
+      <option value="gemini">Gemini Flash-Lite (Accent &amp; Hinglish)</option>
+    </select>
+
+    <label class="prism-btn-soft inline-flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-[12.5px] font-medium">
+      <input type="checkbox" id="voice-handsfree-toggle" class="accent-cyan-400" />
+      <span>Hands-free</span>
+    </label>
   </div>
 
   <!-- Center 3D Holographic Voice Core -->
-  <div class="flex w-full max-w-2xl flex-1 flex-col items-center justify-center py-4 text-center">
+  <div class="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center py-2 text-center">
     <button
       type="button"
       id="voice-orb-trigger"
-      class="prism-stage relative flex h-[280px] w-[280px] cursor-pointer items-center justify-center rounded-full focus:outline-none sm:h-[350px] sm:w-[350px]"
+      class="prism-stage relative flex h-[230px] w-[230px] cursor-pointer items-center justify-center rounded-full focus:outline-none sm:h-[330px] sm:w-[330px]"
       aria-label="Tap to speak or stop Harvish"
     >
       <div class="prism-floor-grid voice-grid" aria-hidden="true"></div>
@@ -70,34 +83,32 @@
       ></canvas>
     </button>
 
-    <!-- Live Transcript & Spoken Reply -->
-    <div class="mt-4 w-full space-y-3">
+    <!-- Live Transcript & Spoken Reply (No Robotic Source Footer) -->
+    <div class="mt-3 w-full space-y-3">
       <p
         id="voice-transcript"
-        class="min-h-[28px] font-display text-xl font-medium text-[var(--ink)] sm:text-2xl"
+        class="min-h-[28px] font-display text-lg font-medium text-[var(--ink)] sm:text-2xl"
       >
         Speak naturally to Harvish...
       </p>
       <div
         id="voice-reply-box"
-        class="prism-panel mx-auto hidden max-h-40 max-w-2xl overflow-y-auto rounded-2xl px-5 py-4 text-left text-[15px] leading-relaxed text-[var(--ink-body)]"
+        class="prism-panel mx-auto hidden max-h-36 max-w-2xl overflow-y-auto rounded-[24px] px-5 py-4 text-left text-[15px] leading-relaxed text-[var(--ink-body)]"
       ></div>
-      <div id="voice-sources-bar" class="flex flex-wrap justify-center gap-2"></div>
       <p id="voice-error-banner" class="hidden text-[13.5px] font-medium text-[var(--danger)]"></p>
     </div>
   </div>
 
-  <!-- Bottom Voice Controls -->
-  <div class="flex flex-wrap items-center justify-center gap-3">
+  <!-- Bottom Touch-Friendly Voice Controls -->
+  <div class="mx-auto flex flex-wrap items-center justify-center gap-3 pb-1">
     <button
       type="button"
       id="voice-mic-btn"
-      class="prism-btn-primary inline-flex items-center gap-2.5 rounded-2xl px-6 py-3.5 text-[15px] font-semibold"
+      class="prism-btn-primary inline-flex items-center gap-2.5 rounded-full px-7 py-3.5 text-[15px] font-semibold"
     >
-      <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
         <rect x="9" y="2" width="6" height="12" rx="3" />
-        <path d="M5 10a7 7 0 0 0 14 0" />
-        <path d="M12 19v3" />
+        <path d="M5 10a7 7 0 0 0 14 0M12 19v3" />
       </svg>
       <span id="voice-mic-label">Start listening</span>
     </button>
@@ -105,7 +116,7 @@
     <button
       type="button"
       id="voice-stop-speech-btn"
-      class="prism-btn-soft hidden rounded-2xl px-5 py-3.5 text-[14px] font-medium text-[var(--danger)]"
+      class="prism-btn-soft hidden rounded-full px-5 py-3.5 text-[14px] font-medium text-[var(--danger)]"
     >
       Stop speaking
     </button>

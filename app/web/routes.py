@@ -6,7 +6,6 @@ from fastapi import APIRouter, Depends, FastAPI, Form, Request, Response
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.ai.base import AIProvider
@@ -21,12 +20,12 @@ from app.auth.dependencies import (
 from app.auth.security import SESSION_COOKIE_NAME, require_secret_key
 from app.core.config import get_settings
 from app.core.errors import AppError
-from app.db.models import Document, MemoryItem, MemoryType, UserRole, Visibility
+from app.db.models import MemoryType, UserRole, Visibility
 from app.db.session import get_db
 from app.memory import conversations as conv_service
 from app.memory import service as memory_service
 from app.memory.schemas import MemoryCreateRequest, TrashedItemSummary
-from app.rag.pipeline import ChatMode, answer_question
+from app.rag.pipeline import ChatMode, ModelTier, answer_question
 from app.web.admin_routes import admin_router
 from app.web.markdown import render_safe_markdown
 
@@ -37,34 +36,25 @@ STATIC_DIR = WEB_DIR / "static"
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 router = APIRouter(include_in_schema=False)
 
-ROLE_LABELS = {
-    "PUBLIC": "Guest",
-    "FRIEND": "Friend",
-    "OWNER": "Owner",
-}
-
 STARTER_PROMPTS = [
     {
-        "label": "Background & resume",
-        "prompt": "Tell me about Harshvardhan Aman based on his resume and background.",
+        "label": "Who is Harshvardhan?",
+        "prompt": "Who is Harshvardhan Aman?",
         "mode": "factual",
     },
     {
         "label": "How Harvish is built",
-        "prompt": "What database, vector extension, and architecture does Harvish use?",
+        "prompt": "What architecture and AI stack powers Harvish?",
         "mode": "factual",
     },
     {
-        "label": "Backend design approach",
-        "prompt": "How would Harshvardhan design a new side project backend from scratch?",
+        "label": "Engineering mindset",
+        "prompt": "How would Harshvardhan design a new AI backend from scratch?",
         "mode": "thinking",
     },
     {
-        "label": "Draft a short bio",
-        "prompt": (
-            "Write a concise two-sentence introduction about Harvish "
-            "in Harshvardhan's voice."
-        ),
+        "label": "Write in his voice",
+        "prompt": "Write a crisp two-sentence intro about Harvish in his voice.",
         "mode": "writing",
     },
 ]
@@ -75,24 +65,6 @@ def mount_web_ui(app: FastAPI) -> None:
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
     app.include_router(router)
     app.include_router(admin_router)
-
-
-def _visible_counts(db: Session, auth: AuthContext) -> tuple[int, int]:
-    """Count only active, non-deleted documents & memories visible to the caller's role."""
-    allowed = [v.value for v in auth.allowed_visibilities]
-    if not allowed:
-        return 0, 0
-    doc_count = db.scalar(
-        select(func.count(Document.id)).where(Document.visibility.in_(allowed))
-    )
-    mem_count = db.scalar(
-        select(func.count(MemoryItem.id)).where(
-            MemoryItem.is_active.is_(True),
-            MemoryItem.deleted_at.is_(None),
-            MemoryItem.visibility.in_(allowed),
-        )
-    )
-    return int(doc_count or 0), int(mem_count or 0)
 
 
 def _collect_bin_items(db: Session, auth: AuthContext) -> list[TrashedItemSummary]:
@@ -174,17 +146,11 @@ def home(
     auth: AuthContext = Depends(get_current_auth),
     db: Session = Depends(get_db),
 ) -> HTMLResponse:
-    """Render Harvish's Obsidian Prism 3D workspace with sidebar history & voice mode."""
+    """Render Harvish's Gemini-style Jarvis Clay-Glass workspace."""
     settings = get_settings()
-    doc_count, mem_count = _visible_counts(db, auth)
-    role_code = auth.role.value
     context = {
         "app_name": settings.app_name,
         "auth": auth,
-        "role_label": ROLE_LABELS.get(role_code, "Guest"),
-        "prompt_version": settings.harvish_prompt_version,
-        "doc_count": doc_count,
-        "mem_count": mem_count,
         "starter_prompts": STARTER_PROMPTS,
         **_sidebar_context(db, auth, active_tab="chats"),
     }
@@ -228,9 +194,6 @@ def ui_load_conversation(
             "reply_html": (
                 render_safe_markdown(msg.content) if msg.sender == "assistant" else None
             ),
-            "grounded": msg.grounded,
-            "prompt_version": msg.prompt_version,
-            "sources": msg.sources,
         }
         for msg in detail.messages
     ]
@@ -408,12 +371,13 @@ def ui_chat_send(
     request: Request,
     message: str = Form(default=""),
     mode: str = Form(default="factual"),
+    model_tier: str = Form(default="fast"),
     conversation_id: str = Form(default=""),
     auth: AuthContext = Depends(get_current_auth),
     db: Session = Depends(get_db),
     provider: AIProvider = Depends(get_ai_provider),
 ) -> HTMLResponse:
-    """Handle an HTMX chat submission and return rendered conversation bubbles."""
+    """Handle an HTMX chat submission with selected speed tier and clean bubbles."""
     cleaned = message.strip()
     if not cleaned:
         return templates.TemplateResponse(
@@ -439,6 +403,11 @@ def ui_chat_send(
         chat_mode = ChatMode(mode.strip().lower())
     except ValueError:
         chat_mode = ChatMode.FACTUAL
+
+    try:
+        tier = ModelTier(model_tier.strip().lower())
+    except ValueError:
+        tier = ModelTier.FAST
 
     parsed_conv_id: uuid.UUID | None = None
     if conversation_id.strip():
@@ -473,6 +442,7 @@ def ui_chat_send(
             prompt_version=settings.harvish_prompt_version,
             history=history,
             mode=chat_mode,
+            model_tier=tier,
         )
         conv_service.log_chat_turn(
             db=db,
@@ -497,11 +467,6 @@ def ui_chat_send(
         context={
             "user_message": cleaned,
             "reply_html": render_safe_markdown(result.reply),
-            "sources": result.sources,
-            "grounded": result.grounded,
-            "mode": result.mode,
-            "prompt_version": result.prompt_version,
-            "role": auth.role.value,
             "conversation_id": str(conversation.id),
             "error_message": None,
         },
@@ -526,7 +491,7 @@ def ui_friend_login(
     code: str = Form(default=""),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Redeem a Friend invite code from the access modal."""
+    """Redeem a Friend invite code from Settings."""
     cleaned = code.strip()
     if len(cleaned) < 4:
         return templates.TemplateResponse(
@@ -569,7 +534,7 @@ def ui_logout(
     request: Request,
     db: Session = Depends(get_db),
 ) -> RedirectResponse:
-    """Revoke the active session and redirect cleanly back to the public home view."""
+    """Revoke the active session and redirect cleanly back to the home view."""
     raw_token = extract_session_token(request)
     secret_key = get_settings().secret_key.strip()
     if raw_token and secret_key and secret_key != "generate_a_long_random_secret_here":

@@ -15,6 +15,16 @@ class AIProvider(ABC):
     def generate(self, prompt: str, system_instruction: str | None = None) -> str:
         """Return a text reply for the given prompt."""
 
+    def generate_with_tier(
+        self,
+        prompt: str,
+        system_instruction: str | None = None,
+        tier: str = "fast",
+    ) -> tuple[str, str]:
+        """Generate a reply using a speed/reasoning tier; return (reply, model_used)."""
+        reply = self.generate(prompt=prompt, system_instruction=system_instruction)
+        return reply, self.model_name
+
     @abstractmethod
     def embed(
         self,
