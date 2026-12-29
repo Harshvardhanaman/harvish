@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "harvish"
-version = "0.1.0"
-description = "Personal AI representative and portfolio of Harshvardhan Aman"
+version = "1.0.0"
+description = "Personal AI representative and interactive AI Engineering portfolio of Harshvardhan Aman"
 requires-python = ">=3.12"
 dependencies = [
     "alembic>=1.20.0",
