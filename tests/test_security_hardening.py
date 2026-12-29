@@ -1,9 +1,15 @@
+from collections.abc import Generator
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import StaticPool
 
 from app.core.config import get_settings
+from app.db.base import Base
+from app.db.session import get_db
 from app.main import app
 
 client = TestClient(app)
@@ -37,18 +43,37 @@ def test_hsts_header_enabled_in_production_mode(monkeypatch: pytest.MonkeyPatch)
 
 
 def test_rate_limiter_blocks_burst_and_isolates_ips(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SECRET_KEY", "unit-test-secret-key-at-least-32-chars")
     monkeypatch.setenv("RATE_LIMIT_ENABLED", "true")
     monkeypatch.setenv("RATE_LIMIT_AUTH_PER_MIN", "2")
     get_settings.cache_clear()
+
+    # Use an isolated in-memory SQLite DB so this test never requires a real .env DATABASE_URL.
+    engine = create_engine(
+        "sqlite:///:memory:",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    TestingSession = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+
+    def override_get_db() -> Generator[Session, None, None]:
+        db = TestingSession()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    app.dependency_overrides[get_db] = override_get_db
     try:
         headers_ip_a = {"X-Forwarded-For": "198.51.100.10, 10.0.0.1"}
         headers_ip_b = {"X-Forwarded-For": "198.51.100.20"}
 
-        # First 2 attempts from IP A reach the route (422 or 401, not 429).
+        # First 2 attempts from IP A reach the route (401 invalid code, not 429).
         r1 = client.post("/api/v1/auth/friend", json={"code": "BAD1"}, headers=headers_ip_a)
         r2 = client.post("/api/v1/auth/friend", json={"code": "BAD2"}, headers=headers_ip_a)
-        assert r1.status_code != 429
-        assert r2.status_code != 429
+        assert r1.status_code == 401
+        assert r2.status_code == 401
 
         # 3rd attempt within 60s from IP A is blocked with 429 + Retry-After.
         r3 = client.post("/api/v1/auth/friend", json={"code": "BAD3"}, headers=headers_ip_a)
@@ -58,8 +83,10 @@ def test_rate_limiter_blocks_burst_and_isolates_ips(monkeypatch: pytest.MonkeyPa
 
         # Independent IP B is NOT blocked by IP A's burst.
         r_other = client.post("/api/v1/auth/friend", json={"code": "BAD1"}, headers=headers_ip_b)
-        assert r_other.status_code != 429
+        assert r_other.status_code == 401
     finally:
+        app.dependency_overrides.clear()
+        Base.metadata.drop_all(engine)
         get_settings.cache_clear()
 
 
