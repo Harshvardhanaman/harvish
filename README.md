@@ -19,6 +19,7 @@ Harvish answers questions about Harshvardhan's background, engineering work, dec
 - **Versioned Persona & Style Profiles:** File-versioned system prompts (`v1.txt`–`v3.txt`) with prompt-injection boundaries plus Thinking and Writing Style profiles supporting `factual`, `thinking`, and `writing` modes.
 - **Owner Admin Control Center (`/admin`):** One-click scoped Google Drive sync (`Harvish/` folder only), indexed document table, inline knowledge-gap resolution into live embeddings, profile management, and Friend invite administration.
 - **Production Hardening & CI:** Thread-safe sliding-window per-IP rate limiting, strict HTTP security headers (CSP, HSTS, `X-Frame-Options`, `Permissions-Policy`), non-root `Dockerfile`, Render Blueprint (`render.yaml`), and 51 offline automated tests via dependency injection.
+- **Portfolio CMS & Owner Studio (`/admin/portfolio`):** Cross-database `portfolio_*` tables for Projects, Media Metadata, Blog Posts, and Journey Milestones with public read-only `/api/v1/portfolio/*` endpoints and 1-click RAG sync into Harvish memory.
 
 ## Tech Stack
 
@@ -111,3 +112,4 @@ ruff check .
 - [x] **Phases 16–17:** Responsive Clay-Glass 3D UI, Left Sidebar History/Memory, 3-Day Recycle Bin & 3D Voice Persona (Male Neural TTS + Gemini Audio STT)
 - [x] **Phases 18–21:** Owner Admin Control Center (`/admin`), Production Rate Limiting & Security Headers, Docker + Render Deployment, Multi-Tier Gemini Speed Switcher & `v3` Jarvis Persona
 - [x] **Phase 22:** GitHub Actions CI & `v1.0.0` Production Release
+- [x] **Phase 23:** Portfolio CMS Backend, Alembic Migration & Owner Studio (`/admin/portfolio`) — `v1.1.0`
