@@ -171,7 +171,8 @@ class PostResponse(BaseModel):
 class MilestonePayload(BaseModel):
     roman: str = Field(default="I", min_length=1, max_length=12)
     phase: str = Field(..., min_length=1, max_length=80)
-    title: str = Field(..., min_length=1, max_length=160)
+    # Optional so the streamlined Admin form avoids duplicating "phase" and "title".
+    title: str = Field(default="", max_length=160)
     date_label: str = Field(..., min_length=1, max_length=60)
     location: str | None = Field(default=None, max_length=120)
     description: str = Field(..., min_length=1, max_length=2000)

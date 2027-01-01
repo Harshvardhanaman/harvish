@@ -283,12 +283,15 @@ def save_post(
         post = PortfolioPost(slug=_ensure_unique_slug(db, PortfolioPost, base_slug))
         db.add(post)
 
+    clean_excerpt = payload.excerpt.strip()
     post.title = payload.title.strip()
-    post.excerpt = payload.excerpt.strip()
+    post.excerpt = clean_excerpt
     post.content_md = payload.content_md.strip()
     post.cover_url = payload.cover_url
     post.tags = payload.tags.strip()
-    post.seo_description = payload.seo_description.strip() if payload.seo_description else None
+    post.seo_description = (
+        payload.seo_description.strip() if payload.seo_description else clean_excerpt[:300]
+    )
     post.reading_time_min = estimate_reading_time(post.content_md)
 
     was_published = post.is_published
@@ -356,9 +359,10 @@ def save_milestone(
         item = PortfolioMilestone()
         db.add(item)
 
+    clean_phase = payload.phase.strip()
     item.roman = payload.roman.strip()
-    item.phase = payload.phase.strip()
-    item.title = payload.title.strip()
+    item.phase = clean_phase
+    item.title = payload.title.strip() or clean_phase
     item.date_label = payload.date_label.strip()
     item.location = payload.location.strip() if payload.location else None
     item.description = payload.description.strip()

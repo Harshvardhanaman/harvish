@@ -2,7 +2,7 @@
 
 {% block content %}
 <div class="relative z-10 min-h-dvh px-4 py-6 sm:px-8">
-  <div class="mx-auto max-w-6xl space-y-6">
+  <div class="mx-auto max-w-5xl space-y-6">
     <!-- Top Header -->
     <header class="prism-panel flex flex-wrap items-center justify-between gap-4 rounded-[26px] px-5 py-4 sm:px-7">
       <div>
@@ -34,7 +34,7 @@
     </div>
     {% endif %}
 
-    <!-- Section Tabs -->
+    <!-- 4 Synced Tabs Matching harshvardhan-portfolio -->
     <nav class="flex flex-wrap gap-2">
       <a
         href="/admin/portfolio?tab=projects"
@@ -46,57 +46,95 @@
         href="/admin/portfolio?tab=media"
         class="rounded-full px-4 py-2 text-[13px] font-semibold {% if active_tab == 'media' %}prism-btn-primary{% else %}prism-btn-soft{% endif %}"
       >
-        Media Details ({{ media_items|length }})
+        Photos &amp; Clips ({{ media_items|length }})
       </a>
       <a
         href="/admin/portfolio?tab=posts"
         class="rounded-full px-4 py-2 text-[13px] font-semibold {% if active_tab == 'posts' %}prism-btn-primary{% else %}prism-btn-soft{% endif %}"
       >
-        Blog Posts ({{ posts|length }})
+        Journal ({{ posts|length }})
       </a>
       <a
         href="/admin/portfolio?tab=milestones"
         class="rounded-full px-4 py-2 text-[13px] font-semibold {% if active_tab == 'milestones' %}prism-btn-primary{% else %}prism-btn-soft{% endif %}"
       >
-        Journey Timeline ({{ milestones|length }})
+        Journey ({{ milestones|length }})
       </a>
     </nav>
 
-    <!-- TAB 1: PROJECTS -->
+    <!-- TAB 1: PROJECTS (Synced to Home Flagship Builds & /projects) -->
     {% if active_tab == 'projects' %}
     <section class="prism-panel rounded-[26px] p-5 sm:p-7">
       <h2 class="font-display text-xl font-bold text-[var(--ink)]">
         {% if editing %}Edit Project{% else %}Add Project{% endif %}
       </h2>
+      <p class="mt-1 text-[13px] text-[var(--ink-muted)]">
+        Synced directly to Home <strong>Flagship Builds</strong> (/) and <strong>/projects</strong>. URL slug generates automatically from the title.
+      </p>
 
       <form method="post" action="/admin/portfolio/projects/save" class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <input type="hidden" name="project_id" value="{{ editing.id if editing else '' }}" />
-        <input name="title" required placeholder="Project title (e.g., Digital Student Path)" value="{{ editing.title if editing else '' }}" class="rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
-        <input name="slug" placeholder="Slug (optional, auto-generated)" value="{{ editing.slug if editing else '' }}" class="rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
-        <input name="roman" placeholder="Roman numeral (I, II, III...)" value="{{ editing.roman if editing else 'I' }}" class="rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
-        <input name="role" required placeholder="Your role (e.g., Software Engineer)" value="{{ editing.role if editing else '' }}" class="rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
-        <input name="stack" required placeholder="Stack (Flutter · Firebase · FastAPI)" value="{{ editing.stack if editing else '' }}" class="rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)] sm:col-span-2" />
-        <select name="status" class="rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]">
-          {% for opt in ['Live', 'In Progress', 'Upcoming'] %}
-          <option value="{{ opt }}" {% if editing and editing.status == opt %}selected{% endif %}>{{ opt }}</option>
-          {% endfor %}
-        </select>
-        <input type="number" name="sort_order" placeholder="Sort order (0 = first)" value="{{ editing.sort_order if editing else 0 }}" class="rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
-        <input name="cover_url" placeholder="Cover ImageKit URL (optional)" value="{{ editing.cover_url or '' if editing else '' }}" class="rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)] sm:col-span-2" />
-        <input name="live_url" placeholder="Live URL (https://...)" value="{{ editing.live_url or '' if editing else '' }}" class="rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
-        <input name="github_url" placeholder="GitHub URL (https://...)" value="{{ editing.github_url or '' if editing else '' }}" class="rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
-        <textarea name="summary" required rows="3" placeholder="Short crisp summary" class="rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)] sm:col-span-2">{{ editing.summary if editing else '' }}</textarea>
-        <textarea name="case_study_md" rows="5" placeholder="Full case study (Markdown, optional)" class="rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)] sm:col-span-2">{{ editing.case_study_md if editing else '' }}</textarea>
-        <div class="flex flex-wrap items-center gap-5 sm:col-span-2">
+
+        <div>
+          <label class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Title *</label>
+          <input name="title" required placeholder="e.g., Digital Student Path" value="{{ editing.title if editing else '' }}" class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
+        </div>
+
+        <div>
+          <label class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Roman Numeral</label>
+          <input name="roman" required placeholder="I, II, III, IV..." value="{{ editing.roman if editing else 'I' }}" class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
+        </div>
+
+        <div>
+          <label class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Role *</label>
+          <input name="role" required placeholder="e.g., Software Engineer &amp; Co-Founder" value="{{ editing.role if editing else '' }}" class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
+        </div>
+
+        <div>
+          <label class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Status</label>
+          <select name="status" class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]">
+            {% for opt in ['Live', 'In Progress', 'Upcoming'] %}
+            <option value="{{ opt }}" {% if editing and editing.status == opt %}selected{% endif %}>{{ opt }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="sm:col-span-2">
+          <label class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Stack *</label>
+          <input name="stack" required placeholder="e.g., Flutter · Firebase · Razorpay" value="{{ editing.stack if editing else '' }}" class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
+        </div>
+
+        <div>
+          <label class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Cover Image URL (from /upload)</label>
+          <input name="cover_url" placeholder="https://ik.imagekit.io/..." value="{{ editing.cover_url or '' if editing else '' }}" class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
+        </div>
+
+        <div>
+          <label class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Live Link URL (optional)</label>
+          <input name="live_url" placeholder="https://..." value="{{ editing.live_url or '' if editing else '' }}" class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
+        </div>
+
+        <div class="sm:col-span-2">
+          <label class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Summary *</label>
+          <textarea name="summary" required rows="3" placeholder="Short summary shown on the project card" class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]">{{ editing.summary if editing else '' }}</textarea>
+        </div>
+
+        <div>
+          <label class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Display Order</label>
+          <input type="number" name="sort_order" value="{{ editing.sort_order if editing else 0 }}" class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
+        </div>
+
+        <div class="flex flex-wrap items-end gap-5 pb-2">
           <label class="inline-flex items-center gap-2 text-[13.5px] text-[var(--ink)]">
             <input type="checkbox" name="is_flagship" {% if editing and editing.is_flagship %}checked{% endif %} />
-            <span>Flagship spotlight</span>
+            <span>Show on Home Flagship reel</span>
           </label>
           <label class="inline-flex items-center gap-2 text-[13.5px] text-[var(--ink)]">
             <input type="checkbox" name="is_published" {% if not editing or editing.is_published %}checked{% endif %} />
             <span>Published</span>
           </label>
         </div>
+
         <div class="flex gap-3 sm:col-span-2">
           <button type="submit" class="prism-btn-primary rounded-xl px-6 py-2.5 text-[13.5px] font-semibold">
             {% if editing %}Update Project{% else %}Save Project{% endif %}
@@ -113,7 +151,7 @@
       <article class="prism-panel flex flex-wrap items-center justify-between gap-4 rounded-2xl p-5">
         <div class="min-w-0 flex-1">
           <p class="font-mono text-[11px] uppercase tracking-wider text-[var(--accent)]">
-            {{ item.roman }} · {{ item.status }}{% if item.is_flagship %} · Flagship{% endif %}{% if not item.is_published %} · Draft{% endif %}{% if item.synced_memory_id %} · RAG Synced{% endif %}
+            {{ item.roman }} · {{ item.status }}{% if item.is_flagship %} · Flagship{% endif %}{% if not item.is_published %} · Draft{% endif %}{% if item.synced_memory_id %} · RAG Synced{% endif %} · Order {{ item.sort_order }}
           </p>
           <h3 class="font-display text-lg font-bold text-[var(--ink)]">{{ item.title }}</h3>
           <p class="text-[13px] text-[var(--ink-muted)]">{{ item.role }} — {{ item.stack }}</p>
@@ -134,48 +172,69 @@
     </section>
     {% endif %}
 
-    <!-- TAB 2: MEDIA DETAILS -->
+    <!-- TAB 2: PHOTOS & CLIPS (Synced to Living Tree & Hero Cutout) -->
     {% if active_tab == 'media' %}
     <section class="prism-panel rounded-[26px] p-5 sm:p-7">
       <h2 class="font-display text-xl font-bold text-[var(--ink)]">
-        {% if editing %}Edit Media Metadata{% else %}Attach Details to ImageKit Photo / Clip{% endif %}
+        {% if editing %}Edit Photo / Clip Details{% else %}Customize Photo / Clip on Tree{% endif %}
       </h2>
+      <p class="mt-1 text-[13px] text-[var(--ink-muted)]">
+        Synced directly to the Hero cutout (<strong>/</strong>), Living Trees (<strong>/campus</strong>, <strong>/travel</strong>), and <strong>/projects</strong> snapshots. Image dimensions are detected automatically—no manual width/height needed.
+      </p>
 
       <form method="post" action="/admin/portfolio/media/save" class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <input type="hidden" name="media_id" value="{{ editing.id if editing else '' }}" />
-        <input name="imagekit_file_id" required placeholder="ImageKit fileId (or unique path key)" value="{{ editing.imagekit_file_id if editing else '' }}" class="rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
-        <select name="folder" class="rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]">
-          {% for f in ['campus', 'travel', 'projects', 'portraits', 'broll'] %}
-          <option value="{{ f }}" {% if editing and editing.folder == f %}selected{% endif %}>{{ f }}</option>
-          {% endfor %}
-        </select>
-        <input name="image_url" required placeholder="ImageKit URL (https://ik.imagekit.io/...)" value="{{ editing.image_url if editing else '' }}" class="rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)] sm:col-span-2" />
-        <input name="title" required placeholder="Display title" value="{{ editing.title if editing else '' }}" class="rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
-        <input name="album_name" placeholder="Album / trip name (optional)" value="{{ editing.album_name or '' if editing else '' }}" class="rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
-        <input name="location_name" placeholder="Location (e.g., IIT Patna Library)" value="{{ editing.location_name or '' if editing else '' }}" class="rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
-        <input name="coordinates" placeholder="Coordinates (optional, e.g., 25.5356 N, 84.8513 E)" value="{{ editing.coordinates or '' if editing else '' }}" class="rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
-        <input name="taken_date" placeholder="Date label (e.g., Nov 2026)" value="{{ editing.taken_date or '' if editing else '' }}" class="rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
-        <input type="number" name="sort_order" placeholder="Sort order" value="{{ editing.sort_order if editing else 0 }}" class="rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
-        <input type="number" name="width" placeholder="Width px (optional)" value="{{ editing.width or '' if editing else '' }}" class="rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
-        <input type="number" name="height" placeholder="Height px (optional)" value="{{ editing.height or '' if editing else '' }}" class="rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
-        <textarea name="caption" rows="3" placeholder="Story / caption behind this frame" class="rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)] sm:col-span-2">{{ editing.caption if editing else '' }}</textarea>
-        <div class="flex flex-wrap items-center gap-5 sm:col-span-2">
+
+        <div>
+          <label class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">ImageKit Path / File ID * (Copy Path in /upload)</label>
+          <input name="imagekit_file_id" required placeholder="/campus/main-gate.webp" value="{{ editing.imagekit_file_id if editing else '' }}" class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
+        </div>
+
+        <div>
+          <label class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Tree Folder *</label>
+          <select name="folder" class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]">
+            <option value="portraits" {% if editing and editing.folder == 'portraits' %}selected{% endif %}>portraits (Hero cutout on /)</option>
+            <option value="campus" {% if not editing or editing.folder == 'campus' %}selected{% endif %}>campus (/campus Living Tree)</option>
+            <option value="travel" {% if editing and editing.folder == 'travel' %}selected{% endif %}>travel (/travel Living Tree)</option>
+            <option value="projects" {% if editing and editing.folder == 'projects' %}selected{% endif %}>projects (/projects Build Snapshots)</option>
+            <option value="broll" {% if editing and editing.folder == 'broll' %}selected{% endif %}>broll (/campus Motion Reels)</option>
+          </select>
+        </div>
+
+        <div class="sm:col-span-2">
+          <label class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">ImageKit URL * (Copy URL in /upload)</label>
+          <input name="image_url" required placeholder="https://ik.imagekit.io/..." value="{{ editing.image_url if editing else '' }}" class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
+        </div>
+
+        <div>
+          <label class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Display Title *</label>
+          <input name="title" required placeholder="e.g., Main Gate Sunset" value="{{ editing.title if editing else '' }}" class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
+        </div>
+
+        <div>
+          <label class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Date Label (optional)</label>
+          <input name="taken_date" placeholder="e.g., Nov 2026" value="{{ editing.taken_date or '' if editing else '' }}" class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
+        </div>
+
+        <div>
+          <label class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Branch Order</label>
+          <input type="number" name="sort_order" value="{{ editing.sort_order if editing else 0 }}" class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
+        </div>
+
+        <div class="flex flex-wrap items-end gap-5 pb-2">
           <label class="inline-flex items-center gap-2 text-[13.5px] text-[var(--ink)]">
             <input type="checkbox" name="is_video" {% if editing and editing.is_video %}checked{% endif %} />
-            <span>Video clip</span>
-          </label>
-          <label class="inline-flex items-center gap-2 text-[13.5px] text-[var(--ink)]">
-            <input type="checkbox" name="is_featured" {% if editing and editing.is_featured %}checked{% endif %} />
-            <span>Featured</span>
+            <span>Video clip (MP4/WebM)</span>
           </label>
           <label class="inline-flex items-center gap-2 text-[13.5px] text-[var(--ink)]">
             <input type="checkbox" name="is_hidden" {% if editing and editing.is_hidden %}checked{% endif %} />
-            <span>Hidden</span>
+            <span>Hide from tree</span>
           </label>
         </div>
+
         <div class="flex gap-3 sm:col-span-2">
           <button type="submit" class="prism-btn-primary rounded-xl px-6 py-2.5 text-[13.5px] font-semibold">
-            {% if editing %}Update Metadata{% else %}Save Metadata{% endif %}
+            {% if editing %}Update Photo / Clip{% else %}Save Photo / Clip{% endif %}
           </button>
           {% if editing %}
           <a href="/admin/portfolio?tab=media" class="prism-btn-soft rounded-xl px-5 py-2.5 text-[13.5px]">Cancel</a>
@@ -186,50 +245,75 @@
 
     <section class="space-y-3">
       {% for item in media_items %}
-      <article class="prism-panel flex flex-wrap items-center justify-between gap-4 rounded-2xl p-5">
-        <div class="min-w-0 flex-1">
-          <p class="font-mono text-[11px] uppercase tracking-wider text-[var(--accent)]">
-            /{{ item.folder }}{% if item.album_name %} · {{ item.album_name }}{% endif %}{% if item.is_hidden %} · Hidden{% endif %}
-          </p>
-          <h3 class="font-display text-lg font-bold text-[var(--ink)]">{{ item.title }}</h3>
-          <p class="text-[13px] text-[var(--ink-muted)]">{{ item.location_name or 'No location' }} {% if item.taken_date %}· {{ item.taken_date }}{% endif %}</p>
+      <article class="prism-panel flex flex-wrap items-center justify-between gap-4 rounded-2xl p-4">
+        <div class="flex min-w-0 flex-1 items-center gap-4">
+          {% if not item.is_video %}
+          <img src="{{ item.image_url }}" alt="{{ item.title }}" loading="lazy" class="h-14 w-14 shrink-0 rounded-xl border border-[var(--hairline)] object-cover" />
+          {% endif %}
+          <div class="min-w-0">
+            <p class="font-mono text-[11px] uppercase tracking-wider text-[var(--accent)]">
+              /{{ item.folder }}{% if item.is_video %} · Clip{% endif %}{% if item.is_hidden %} · Hidden{% endif %} · Order {{ item.sort_order }}
+            </p>
+            <h3 class="font-display truncate text-lg font-bold text-[var(--ink)]">{{ item.title }}</h3>
+            <p class="truncate text-[12.5px] text-[var(--ink-muted)]">
+              {{ item.imagekit_file_id }}{% if item.taken_date %} · {{ item.taken_date }}{% endif %}
+            </p>
+          </div>
         </div>
         <div class="flex gap-2">
           <a href="/admin/portfolio?tab=media&edit_id={{ item.id }}" class="prism-btn-soft rounded-xl px-3.5 py-2 text-[12px]">Edit</a>
-          <form method="post" action="/admin/portfolio/media/{{ item.id }}/delete" onsubmit="return confirm('Delete this metadata entry?');">
+          <form method="post" action="/admin/portfolio/media/{{ item.id }}/delete" onsubmit="return confirm('Delete this photo metadata entry?');">
             <button type="submit" class="prism-btn-soft rounded-xl px-3.5 py-2 text-[12px] text-[var(--danger)]">Delete</button>
           </form>
         </div>
       </article>
       {% else %}
-      <p class="text-[14px] text-[var(--ink-muted)]">No enriched media records saved yet.</p>
+      <p class="text-[14px] text-[var(--ink-muted)]">No custom photo/clip records saved yet.</p>
       {% endfor %}
     </section>
     {% endif %}
 
-    <!-- TAB 3: BLOG POSTS -->
+    <!-- TAB 3: JOURNAL (Synced to /blog) -->
     {% if active_tab == 'posts' %}
     <section class="prism-panel rounded-[26px] p-5 sm:p-7">
       <h2 class="font-display text-xl font-bold text-[var(--ink)]">
-        {% if editing %}Edit Post{% else %}Write New Blog Dispatch{% endif %}
+        {% if editing %}Edit Dispatch{% else %}Write Journal Dispatch{% endif %}
       </h2>
+      <p class="mt-1 text-[13px] text-[var(--ink-muted)]">
+        Synced directly to <strong>/blog</strong>. URL slug, reading time, and SEO meta description are generated automatically from your title and summary.
+      </p>
 
-      <form method="post" action="/admin/portfolio/posts/save" class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <form method="post" action="/admin/portfolio/posts/save" class="mt-5 grid grid-cols-1 gap-4">
         <input type="hidden" name="post_id" value="{{ editing.id if editing else '' }}" />
-        <input name="title" required placeholder="Post title" value="{{ editing.title if editing else '' }}" class="rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
-        <input name="slug" placeholder="Slug (optional)" value="{{ editing.slug if editing else '' }}" class="rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
-        <input name="tags" placeholder="Tags (comma separated: ai, rag, fastapi)" value="{{ editing.tags if editing else '' }}" class="rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
-        <input name="cover_url" placeholder="Cover ImageKit URL (optional)" value="{{ editing.cover_url or '' if editing else '' }}" class="rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
-        <input name="seo_description" placeholder="SEO meta description (optional)" value="{{ editing.seo_description or '' if editing else '' }}" class="rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)] sm:col-span-2" />
-        <textarea name="excerpt" required rows="2" placeholder="Short summary shown on cards" class="rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)] sm:col-span-2">{{ editing.excerpt if editing else '' }}</textarea>
-        <textarea name="content_md" required rows="8" placeholder="Full post body (Markdown supported)" class="rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 font-mono text-[13.5px] text-[var(--ink)] sm:col-span-2">{{ editing.content_md if editing else '' }}</textarea>
-        <label class="inline-flex items-center gap-2 text-[13.5px] text-[var(--ink)] sm:col-span-2">
+
+        <div>
+          <label class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Title *</label>
+          <input name="title" required placeholder="e.g., How I Built Private RAG for Harvish" value="{{ editing.title if editing else '' }}" class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
+        </div>
+
+        <div>
+          <label class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Cover Image URL (optional, from /upload)</label>
+          <input name="cover_url" placeholder="https://ik.imagekit.io/..." value="{{ editing.cover_url or '' if editing else '' }}" class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
+        </div>
+
+        <div>
+          <label class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Short Summary *</label>
+          <textarea name="excerpt" required rows="2" placeholder="One or two crisp lines shown on /blog and search previews" class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]">{{ editing.excerpt if editing else '' }}</textarea>
+        </div>
+
+        <div>
+          <label class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Body * (Markdown)</label>
+          <textarea name="content_md" required rows="9" placeholder="Write your full dispatch in Markdown..." class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 font-mono text-[13.5px] text-[var(--ink)]">{{ editing.content_md if editing else '' }}</textarea>
+        </div>
+
+        <label class="inline-flex items-center gap-2 text-[13.5px] text-[var(--ink)]">
           <input type="checkbox" name="is_published" {% if editing and editing.is_published %}checked{% endif %} />
-          <span>Publish publicly</span>
+          <span>Publish publicly on /blog</span>
         </label>
-        <div class="flex gap-3 sm:col-span-2">
+
+        <div class="flex gap-3">
           <button type="submit" class="prism-btn-primary rounded-xl px-6 py-2.5 text-[13.5px] font-semibold">
-            {% if editing %}Update Post{% else %}Save Post{% endif %}
+            {% if editing %}Update Dispatch{% else %}Save Dispatch{% endif %}
           </button>
           {% if editing %}
           <a href="/admin/portfolio?tab=posts" class="prism-btn-soft rounded-xl px-5 py-2.5 text-[13.5px]">Cancel</a>
@@ -253,41 +337,65 @@
             <button type="submit" class="prism-btn-soft rounded-xl px-3.5 py-2 text-[12px] font-semibold">Sync RAG</button>
           </form>
           <a href="/admin/portfolio?tab=posts&edit_id={{ item.id }}" class="prism-btn-soft rounded-xl px-3.5 py-2 text-[12px]">Edit</a>
-          <form method="post" action="/admin/portfolio/posts/{{ item.id }}/delete" onsubmit="return confirm('Delete this post?');">
+          <form method="post" action="/admin/portfolio/posts/{{ item.id }}/delete" onsubmit="return confirm('Delete this dispatch?');">
             <button type="submit" class="prism-btn-soft rounded-xl px-3.5 py-2 text-[12px] text-[var(--danger)]">Delete</button>
           </form>
         </div>
       </article>
       {% else %}
-      <p class="text-[14px] text-[var(--ink-muted)]">No blog posts saved yet.</p>
+      <p class="text-[14px] text-[var(--ink-muted)]">No journal dispatches saved yet.</p>
       {% endfor %}
     </section>
     {% endif %}
 
-    <!-- TAB 4: JOURNEY MILESTONES -->
+    <!-- TAB 4: JOURNEY (Synced to /journey) -->
     {% if active_tab == 'milestones' %}
     <section class="prism-panel rounded-[26px] p-5 sm:p-7">
       <h2 class="font-display text-xl font-bold text-[var(--ink)]">
-        {% if editing %}Edit Milestone{% else %}Add Journey Milestone{% endif %}
+        {% if editing %}Edit Timeline Chapter{% else %}Add Timeline Chapter{% endif %}
       </h2>
+      <p class="mt-1 text-[13px] text-[var(--ink-muted)]">
+        Synced directly to the clean ledger rows on <strong>/journey</strong> (Roman numeral, chapter heading, date, and note).
+      </p>
 
       <form method="post" action="/admin/portfolio/milestones/save" class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <input type="hidden" name="milestone_id" value="{{ editing.id if editing else '' }}" />
-        <input name="roman" placeholder="Roman numeral (I, II, III...)" value="{{ editing.roman if editing else 'I' }}" class="rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
-        <input name="phase" required placeholder="Phase (e.g., IIT Patna Years)" value="{{ editing.phase if editing else '' }}" class="rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
-        <input name="title" required placeholder="Milestone title" value="{{ editing.title if editing else '' }}" class="rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
-        <input name="date_label" required placeholder="Date label (e.g., Feb 6, 2026)" value="{{ editing.date_label if editing else '' }}" class="rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
-        <input name="location" placeholder="Location (optional)" value="{{ editing.location or '' if editing else '' }}" class="rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
-        <input type="number" name="sort_order" placeholder="Sort order (0 = first)" value="{{ editing.sort_order if editing else 0 }}" class="rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
-        <input name="image_url" placeholder="ImageKit URL (optional)" value="{{ editing.image_url or '' if editing else '' }}" class="rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)] sm:col-span-2" />
-        <textarea name="description" required rows="3" placeholder="Short verified description" class="rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)] sm:col-span-2">{{ editing.description if editing else '' }}</textarea>
-        <label class="inline-flex items-center gap-2 text-[13.5px] text-[var(--ink)] sm:col-span-2">
-          <input type="checkbox" name="is_published" {% if not editing or editing.is_published %}checked{% endif %} />
-          <span>Published</span>
-        </label>
+
+        <div>
+          <label class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Roman Numeral</label>
+          <input name="roman" required placeholder="I, II, III, IV..." value="{{ editing.roman if editing else 'I' }}" class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
+        </div>
+
+        <div>
+          <label class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Date / Period *</label>
+          <input name="date_label" required placeholder="e.g., Feb 6, 2026" value="{{ editing.date_label if editing else '' }}" class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
+        </div>
+
+        <div class="sm:col-span-2">
+          <label class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Chapter Title *</label>
+          <input name="phase" required placeholder="e.g., Suharya Digital Student Path" value="{{ editing.phase if editing else '' }}" class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
+        </div>
+
+        <div class="sm:col-span-2">
+          <label class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Description *</label>
+          <textarea name="description" required rows="3" placeholder="Verified details shown beside this chapter on /journey" class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]">{{ editing.description if editing else '' }}</textarea>
+        </div>
+
+        <div>
+          <label class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Display Order</label>
+          <input type="number" name="sort_order" value="{{ editing.sort_order if editing else 0 }}" class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
+        </div>
+
+        <div class="flex items-end pb-2">
+          <label class="inline-flex items-center gap-2 text-[13.5px] text-[var(--ink)]">
+            <input type="checkbox" name="is_published" {% if not editing or editing.is_published %}checked{% endif %} />
+            <span>Visible on /journey</span>
+          </label>
+        </div>
+
         <div class="flex gap-3 sm:col-span-2">
           <button type="submit" class="prism-btn-primary rounded-xl px-6 py-2.5 text-[13.5px] font-semibold">
-            {% if editing %}Update Milestone{% else %}Save Milestone{% endif %}
+            {% if editing %}Update Chapter{% else %}Save Chapter{% endif %}
           </button>
           {% if editing %}
           <a href="/admin/portfolio?tab=milestones" class="prism-btn-soft rounded-xl px-5 py-2.5 text-[13.5px]">Cancel</a>
@@ -301,20 +409,20 @@
       <article class="prism-panel flex flex-wrap items-center justify-between gap-4 rounded-2xl p-5">
         <div class="min-w-0 flex-1">
           <p class="font-mono text-[11px] uppercase tracking-wider text-[var(--accent)]">
-            {{ item.roman }} · {{ item.phase }} · {{ item.date_label }}
+            {{ item.roman }} · {{ item.date_label }}{% if not item.is_published %} · Draft{% endif %} · Order {{ item.sort_order }}
           </p>
-          <h3 class="font-display text-lg font-bold text-[var(--ink)]">{{ item.title }}</h3>
+          <h3 class="font-display text-lg font-bold text-[var(--ink)]">{{ item.phase }}</h3>
           <p class="text-[13px] text-[var(--ink-muted)]">{{ item.description }}</p>
         </div>
         <div class="flex gap-2">
           <a href="/admin/portfolio?tab=milestones&edit_id={{ item.id }}" class="prism-btn-soft rounded-xl px-3.5 py-2 text-[12px]">Edit</a>
-          <form method="post" action="/admin/portfolio/milestones/{{ item.id }}/delete" onsubmit="return confirm('Delete this milestone?');">
+          <form method="post" action="/admin/portfolio/milestones/{{ item.id }}/delete" onsubmit="return confirm('Delete this chapter?');">
             <button type="submit" class="prism-btn-soft rounded-xl px-3.5 py-2 text-[12px] text-[var(--danger)]">Delete</button>
           </form>
         </div>
       </article>
       {% else %}
-      <p class="text-[14px] text-[var(--ink-muted)]">No milestones saved yet.</p>
+      <p class="text-[14px] text-[var(--ink-muted)]">No timeline chapters saved yet.</p>
       {% endfor %}
     </section>
     {% endif %}

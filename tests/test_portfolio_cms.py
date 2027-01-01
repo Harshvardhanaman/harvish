@@ -159,13 +159,10 @@ def test_media_posts_and_milestones_lifecycle(cms_env: None) -> None:
     media = owner.post(
         "/api/v1/portfolio/media",
         json={
-            "imagekit_file_id": "ik_file_12345",
+            "imagekit_file_id": "/campus/gate.webp",
             "folder": "campus",
             "image_url": "https://ik.imagekit.io/demo/campus/gate.webp",
             "title": "IIT Patna Gate",
-            "caption": "Morning fog at main gate.",
-            "location_name": "IIT Patna",
-            "coordinates": "25.5356 N, 84.8513 E",
             "taken_date": "Nov 2026",
             "is_hidden": False,
         },
@@ -174,15 +171,13 @@ def test_media_posts_and_milestones_lifecycle(cms_env: None) -> None:
     assert len(public.get("/api/v1/portfolio/media?folder=campus").json()) == 1
     assert public.get("/api/v1/portfolio/media?folder=travel").json() == []
 
-    # Upserting same fileId updates caption and can hide it from public API.
     updated = owner.post(
         "/api/v1/portfolio/media",
         json={
-            "imagekit_file_id": "ik_file_12345",
+            "imagekit_file_id": "/campus/gate.webp",
             "folder": "campus",
             "image_url": "https://ik.imagekit.io/demo/campus/gate.webp",
             "title": "IIT Patna Gate",
-            "caption": "Hidden draft.",
             "is_hidden": True,
         },
     )
@@ -195,11 +190,11 @@ def test_media_posts_and_milestones_lifecycle(cms_env: None) -> None:
             "title": "Building Private RAG",
             "excerpt": "How SQL filtering stops prompt injection leaks.",
             "content_md": "word " * 250,
-            "tags": "rag, fastapi, pgvector",
             "is_published": True,
         },
     ).json()
     assert post["reading_time_min"] == 2
+    assert post["seo_description"] == "How SQL filtering stops prompt injection leaks."
     assert len(public.get("/api/v1/portfolio/posts").json()) == 1
     assert owner.post(f"/api/v1/portfolio/posts/{post['id']}/sync").status_code == 200
 
@@ -207,12 +202,92 @@ def test_media_posts_and_milestones_lifecycle(cms_env: None) -> None:
         "/api/v1/portfolio/milestones",
         json={
             "roman": "I",
-            "phase": "Work",
-            "title": "Joined Suharya Digital Student Path",
+            "phase": "Suharya Digital Student Path",
             "date_label": "Feb 6, 2026",
             "description": "Built apps, website, and admin panel.",
             "is_published": True,
         },
     )
     assert ms.status_code == 201
+    assert ms.json()["title"] == "Suharya Digital Student Path"
     assert len(public.get("/api/v1/portfolio/milestones").json()) == 1
+
+
+def test_admin_portfolio_forms_only_expose_synced_fields(cms_env: None) -> None:
+    owner = TestClient(app)
+    _login_owner(owner)
+
+    # 1. Projects form excludes unused slug, github_url, case_study_md.
+    proj_html = owner.get("/admin/portfolio?tab=projects").text
+    assert 'name="case_study_md"' not in proj_html
+    assert 'name="github_url"' not in proj_html
+    assert 'name="slug"' not in proj_html
+    p_res = owner.post(
+        "/admin/portfolio/projects/save",
+        data={
+            "roman": "I",
+            "title": "Harvish",
+            "role": "Creator",
+            "stack": "FastAPI · pgvector · Gemini",
+            "status": "Live",
+            "is_flagship": "on",
+            "summary": "Personal RAG AI representative.",
+            "sort_order": "0",
+            "is_published": "on",
+        },
+        follow_redirects=False,
+    )
+    assert p_res.status_code == 303 and "notice=" in p_res.headers["location"]
+
+    # 2. Media form excludes unused album, location, coordinates, caption, width/height, featured.
+    media_html = owner.get("/admin/portfolio?tab=media").text
+    for unused in ("album_name", "location_name", "coordinates", "caption", "is_featured"):
+        assert f'name="{unused}"' not in media_html
+    assert 'name="width"' not in media_html and 'name="height"' not in media_html
+    m_res = owner.post(
+        "/admin/portfolio/media/save",
+        data={
+            "imagekit_file_id": "/campus/library.webp",
+            "folder": "campus",
+            "image_url": "https://ik.imagekit.io/demo/campus/library.webp",
+            "title": "Library Night",
+            "taken_date": "Dec 2026",
+            "sort_order": "1",
+        },
+        follow_redirects=False,
+    )
+    assert m_res.status_code == 303 and "notice=" in m_res.headers["location"]
+
+    # 3. Journal form excludes manual slug, tags, seo_description.
+    post_html = owner.get("/admin/portfolio?tab=posts").text
+    for unused in ("slug", "tags", "seo_description"):
+        assert f'name="{unused}"' not in post_html
+    b_res = owner.post(
+        "/admin/portfolio/posts/save",
+        data={
+            "title": "First Dispatch",
+            "excerpt": "Short note.",
+            "content_md": "Full markdown body.",
+            "is_published": "on",
+        },
+        follow_redirects=False,
+    )
+    assert b_res.status_code == 303 and "notice=" in b_res.headers["location"]
+
+    # 4. Journey form excludes duplicate title, location, image_url.
+    journey_html = owner.get("/admin/portfolio?tab=milestones").text
+    for unused in ('name="title"', 'name="location"', 'name="image_url"'):
+        assert unused not in journey_html
+    j_res = owner.post(
+        "/admin/portfolio/milestones/save",
+        data={
+            "roman": "I",
+            "phase": "IIT Patna Years",
+            "date_label": "2023 - 2027",
+            "description": "BS in Computer Science with Data Analytics.",
+            "sort_order": "0",
+            "is_published": "on",
+        },
+        follow_redirects=False,
+    )
+    assert j_res.status_code == 303 and "notice=" in j_res.headers["location"]

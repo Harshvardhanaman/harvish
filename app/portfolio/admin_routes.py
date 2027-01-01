@@ -40,16 +40,6 @@ def _int(val: str | None, default: int = 0) -> int:
         return default
 
 
-def _opt_int(val: str | None) -> int | None:
-    cleaned = (val or "").strip()
-    if not cleaned:
-        return None
-    try:
-        return int(cleaned)
-    except ValueError:
-        return None
-
-
 def _opt_str(val: str | None) -> str | None:
     cleaned = (val or "").strip()
     return cleaned or None
@@ -139,25 +129,24 @@ def admin_save_project(
     project_id: str = Form(default=""),
     roman: str = Form(default="I"),
     title: str = Form(default=""),
-    slug: str = Form(default=""),
     role: str = Form(default=""),
     stack: str = Form(default=""),
     status: str = Form(default="Live"),
     is_flagship: str | None = Form(default=None),
     cover_url: str = Form(default=""),
     live_url: str = Form(default=""),
-    github_url: str = Form(default=""),
     summary: str = Form(default=""),
-    case_study_md: str = Form(default=""),
     sort_order: str = Form(default="0"),
     is_published: str | None = Form(default=None),
     _auth: AuthContext = Depends(require_owner),
     db: Session = Depends(get_db),
 ) -> RedirectResponse:
     try:
+        existing_id = _opt_uuid(project_id)
+        existing = service.get_project_by_id(db, existing_id) if existing_id else None
         payload = ProjectPayload(
             roman=roman,
-            slug=_opt_str(slug),
+            slug=existing.slug if existing else None,
             title=title,
             role=role,
             stack=stack,
@@ -165,13 +154,13 @@ def admin_save_project(
             is_flagship=_bool(is_flagship),
             cover_url=_opt_str(cover_url),
             live_url=_opt_str(live_url),
-            github_url=_opt_str(github_url),
+            github_url=existing.github_url if existing else None,
             summary=summary,
-            case_study_md=case_study_md,
+            case_study_md=existing.case_study_md if existing else "",
             sort_order=_int(sort_order, 0),
             is_published=_bool(is_published),
         )
-        saved = service.save_project(db, payload, project_id=_opt_uuid(project_id))
+        saved = service.save_project(db, payload, project_id=existing_id)
         return _redirect("projects", notice=f"Saved project: {saved.title}")
     except (ValidationError, AppError, ValueError) as exc:
         return _redirect("projects", error=_format_error(exc))
@@ -211,39 +200,34 @@ def admin_save_media(
     folder: str = Form(default="campus"),
     image_url: str = Form(default=""),
     title: str = Form(default=""),
-    caption: str = Form(default=""),
-    location_name: str = Form(default=""),
-    coordinates: str = Form(default=""),
     taken_date: str = Form(default=""),
-    album_name: str = Form(default=""),
-    width: str = Form(default=""),
-    height: str = Form(default=""),
     is_video: str | None = Form(default=None),
-    is_featured: str | None = Form(default=None),
     is_hidden: str | None = Form(default=None),
     sort_order: str = Form(default="0"),
     _auth: AuthContext = Depends(require_owner),
     db: Session = Depends(get_db),
 ) -> RedirectResponse:
     try:
+        existing_id = _opt_uuid(media_id)
+        existing = service.get_media_meta_by_id(db, existing_id) if existing_id else None
         payload = MediaMetaPayload(
             imagekit_file_id=imagekit_file_id,
             folder=folder,
             image_url=image_url,
             title=title,
-            caption=caption,
-            location_name=_opt_str(location_name),
-            coordinates=_opt_str(coordinates),
+            caption=existing.caption if existing else "",
+            location_name=existing.location_name if existing else None,
+            coordinates=existing.coordinates if existing else None,
             taken_date=_opt_str(taken_date),
-            album_name=_opt_str(album_name),
-            width=_opt_int(width),
-            height=_opt_int(height),
+            album_name=existing.album_name if existing else None,
+            width=existing.width if existing else None,
+            height=existing.height if existing else None,
             is_video=_bool(is_video),
-            is_featured=_bool(is_featured),
+            is_featured=existing.is_featured if existing else False,
             is_hidden=_bool(is_hidden),
             sort_order=_int(sort_order, 0),
         )
-        saved = service.upsert_media_meta(db, payload, media_id=_opt_uuid(media_id))
+        saved = service.upsert_media_meta(db, payload, media_id=existing_id)
         return _redirect("media", notice=f"Saved media details: {saved.title}")
     except (ValidationError, AppError, ValueError) as exc:
         return _redirect("media", error=_format_error(exc))
@@ -266,28 +250,27 @@ def admin_delete_media(
 def admin_save_post(
     post_id: str = Form(default=""),
     title: str = Form(default=""),
-    slug: str = Form(default=""),
     excerpt: str = Form(default=""),
     content_md: str = Form(default=""),
     cover_url: str = Form(default=""),
-    tags: str = Form(default=""),
-    seo_description: str = Form(default=""),
     is_published: str | None = Form(default=None),
     _auth: AuthContext = Depends(require_owner),
     db: Session = Depends(get_db),
 ) -> RedirectResponse:
     try:
+        existing_id = _opt_uuid(post_id)
+        existing = service.get_post_by_id(db, existing_id) if existing_id else None
         payload = PostPayload(
             title=title,
-            slug=_opt_str(slug),
+            slug=existing.slug if existing else None,
             excerpt=excerpt,
             content_md=content_md,
             cover_url=_opt_str(cover_url),
-            tags=tags,
-            seo_description=_opt_str(seo_description),
+            tags=existing.tags if existing else "",
+            seo_description=excerpt.strip()[:300] or None,
             is_published=_bool(is_published),
         )
-        saved = service.save_post(db, payload, post_id=_opt_uuid(post_id))
+        saved = service.save_post(db, payload, post_id=existing_id)
         return _redirect("posts", notice=f"Saved post: {saved.title}")
     except (ValidationError, AppError, ValueError) as exc:
         return _redirect("posts", error=_format_error(exc))
@@ -325,30 +308,29 @@ def admin_save_milestone(
     milestone_id: str = Form(default=""),
     roman: str = Form(default="I"),
     phase: str = Form(default=""),
-    title: str = Form(default=""),
     date_label: str = Form(default=""),
-    location: str = Form(default=""),
     description: str = Form(default=""),
-    image_url: str = Form(default=""),
     sort_order: str = Form(default="0"),
     is_published: str | None = Form(default=None),
     _auth: AuthContext = Depends(require_owner),
     db: Session = Depends(get_db),
 ) -> RedirectResponse:
     try:
+        existing_id = _opt_uuid(milestone_id)
+        existing = service.get_milestone_by_id(db, existing_id) if existing_id else None
         payload = MilestonePayload(
             roman=roman,
             phase=phase,
-            title=title,
+            title=phase,
             date_label=date_label,
-            location=_opt_str(location),
+            location=existing.location if existing else None,
             description=description,
-            image_url=_opt_str(image_url),
+            image_url=existing.image_url if existing else None,
             sort_order=_int(sort_order, 0),
             is_published=_bool(is_published),
         )
-        saved = service.save_milestone(db, payload, milestone_id=_opt_uuid(milestone_id))
-        return _redirect("milestones", notice=f"Saved milestone: {saved.title}")
+        saved = service.save_milestone(db, payload, milestone_id=existing_id)
+        return _redirect("milestones", notice=f"Saved milestone: {saved.phase}")
     except (ValidationError, AppError, ValueError) as exc:
         return _redirect("milestones", error=_format_error(exc))
 
