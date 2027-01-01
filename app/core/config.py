@@ -25,13 +25,16 @@ class Settings(BaseSettings):
     harvish_drive_credentials_path: str = "credentials.json"
     # Optional inline JSON string used on cloud hosts where no key file sits on disk.
     harvish_drive_credentials_json: str = ""
+    # Server-side ImageKit credentials for direct file uploads inside /admin/portfolio.
+    imagekit_private_key: str = ""
+    imagekit_url_endpoint: str = ""
     secret_key: str = ""
     owner_email: str = ""
     google_oauth_client_id: str = ""
     google_oauth_client_secret: str = ""
     google_oauth_redirect_uri: str = "http://127.0.0.1:8000/api/v1/auth/google/callback"
     session_ttl_hours: int = 168
-    # Phase 19: Sliding-window per-IP rate limits (requests per 60 seconds).
+    # Sliding-window per-IP rate limits (requests per 60 seconds).
     rate_limit_enabled: bool = True
     rate_limit_chat_per_min: int = 20
     rate_limit_voice_per_min: int = 15

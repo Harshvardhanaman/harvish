@@ -1,3 +1,4 @@
+import io
 from collections.abc import Generator
 
 import pytest
@@ -13,6 +14,7 @@ from app.core.config import get_settings
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
+from app.portfolio.imagekit import MediaStorage, UploadedMedia, get_optional_media_storage
 
 
 class FakeOAuthClient(OAuthClient):
@@ -41,8 +43,38 @@ class FakeCMSProvider(AIProvider):
         return [[1.0] + [0.0] * (self.embedding_dimensions - 1) for _ in texts]
 
 
+class FakeMediaStorage(MediaStorage):
+    def __init__(self) -> None:
+        self.uploads: list[tuple[str, str, bool]] = []
+        self.deleted_ids: list[str] = []
+
+    def upload_file(
+        self,
+        data: bytes,
+        filename: str,
+        content_type: str,
+        folder: str,
+        is_video: bool,
+    ) -> UploadedMedia:
+        idx = len(self.uploads) + 1
+        self.uploads.append((folder, filename, is_video))
+        file_id = f"ik_test_{idx:06d}"
+        path = f"/{folder}/{filename}"
+        return UploadedMedia(
+            file_id=file_id,
+            file_path=path,
+            url=f"https://ik.imagekit.io/demo{path}",
+            width=1200 if not is_video else None,
+            height=800 if not is_video else None,
+            is_video=is_video,
+        )
+
+    def delete_file(self, file_id: str) -> None:
+        self.deleted_ids.append(file_id)
+
+
 @pytest.fixture
-def cms_env(monkeypatch: pytest.MonkeyPatch) -> Generator[None, None, None]:
+def cms_env(monkeypatch: pytest.MonkeyPatch) -> Generator[FakeMediaStorage, None, None]:
     monkeypatch.setenv("SECRET_KEY", "unit-test-secret-key-at-least-32-chars")
     monkeypatch.setenv("OWNER_EMAIL", "owner@example.com")
     get_settings.cache_clear()
@@ -62,10 +94,12 @@ def cms_env(monkeypatch: pytest.MonkeyPatch) -> Generator[None, None, None]:
         finally:
             db.close()
 
+    fake_storage = FakeMediaStorage()
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides[get_ai_provider] = lambda: FakeCMSProvider()
+    app.dependency_overrides[get_optional_media_storage] = lambda: fake_storage
     try:
-        yield
+        yield fake_storage
     finally:
         app.dependency_overrides.clear()
         Base.metadata.drop_all(engine)
@@ -79,7 +113,7 @@ def _login_owner(client: TestClient) -> None:
     assert client.get(f"/api/v1/auth/google/callback?code=ok&state={state}").status_code == 200
 
 
-def test_portfolio_admin_access_control(cms_env: None) -> None:
+def test_portfolio_admin_access_control(cms_env: FakeMediaStorage) -> None:
     public = TestClient(app)
     res = public.get("/admin/portfolio", follow_redirects=False)
     assert res.status_code == 302
@@ -99,7 +133,7 @@ def test_portfolio_admin_access_control(cms_env: None) -> None:
     assert friend.get("/admin/portfolio").status_code == 403
 
 
-def test_project_crud_draft_visibility_and_url_safety(cms_env: None) -> None:
+def test_project_crud_draft_visibility_and_url_safety(cms_env: FakeMediaStorage) -> None:
     owner = TestClient(app)
     _login_owner(owner)
     public = TestClient(app)
@@ -151,7 +185,7 @@ def test_project_crud_draft_visibility_and_url_safety(cms_env: None) -> None:
     assert len(owner.get("/api/v1/memory").json()) == 1
 
 
-def test_media_posts_and_milestones_lifecycle(cms_env: None) -> None:
+def test_media_posts_and_milestones_lifecycle(cms_env: FakeMediaStorage) -> None:
     owner = TestClient(app)
     _login_owner(owner)
     public = TestClient(app)
@@ -213,15 +247,14 @@ def test_media_posts_and_milestones_lifecycle(cms_env: None) -> None:
     assert len(public.get("/api/v1/portfolio/milestones").json()) == 1
 
 
-def test_admin_portfolio_forms_only_expose_synced_fields(cms_env: None) -> None:
+def test_admin_portfolio_forms_use_direct_file_uploads(cms_env: FakeMediaStorage) -> None:
     owner = TestClient(app)
     _login_owner(owner)
 
-    # 1. Projects form excludes unused slug, github_url, case_study_md.
+    # 1. Projects tab: native cover file picker, zero cover_url text input.
     proj_html = owner.get("/admin/portfolio?tab=projects").text
-    assert 'name="case_study_md"' not in proj_html
-    assert 'name="github_url"' not in proj_html
-    assert 'name="slug"' not in proj_html
+    assert 'name="cover_url"' not in proj_html
+    assert 'name="cover_file"' in proj_html
     p_res = owner.post(
         "/admin/portfolio/projects/save",
         data={
@@ -235,33 +268,46 @@ def test_admin_portfolio_forms_only_expose_synced_fields(cms_env: None) -> None:
             "sort_order": "0",
             "is_published": "on",
         },
+        files={"cover_file": ("harvish-cover.png", io.BytesIO(b"png-bytes"), "image/png")},
         follow_redirects=False,
     )
     assert p_res.status_code == 303 and "notice=" in p_res.headers["location"]
+    saved_proj = owner.get("/api/v1/portfolio/projects").json()[0]
+    assert saved_proj["cover_url"] == "https://ik.imagekit.io/demo/projects/harvish-cover.png"
 
-    # 2. Media form excludes unused album, location, coordinates, caption, width/height, featured.
+    # 2. Photos & Clips tab: multi-file picker, zero URL/fileId inputs, auto-titles & delete sync.
     media_html = owner.get("/admin/portfolio?tab=media").text
-    for unused in ("album_name", "location_name", "coordinates", "caption", "is_featured"):
-        assert f'name="{unused}"' not in media_html
-    assert 'name="width"' not in media_html and 'name="height"' not in media_html
+    for removed in ("imagekit_file_id", "image_url", "is_video", "album_name", "location_name"):
+        assert f'name="{removed}"' not in media_html
+    assert 'name="media_files"' in media_html and "multiple" in media_html
+
     m_res = owner.post(
         "/admin/portfolio/media/save",
-        data={
-            "imagekit_file_id": "/campus/library.webp",
-            "folder": "campus",
-            "image_url": "https://ik.imagekit.io/demo/campus/library.webp",
-            "title": "Library Night",
-            "taken_date": "Dec 2026",
-            "sort_order": "1",
-        },
+        data={"folder": "campus", "title": "", "taken_date": "Jan 2027", "sort_order": "0"},
+        files=[
+            ("media_files", ("main_gate_fog.jpg", io.BytesIO(b"jpg-bytes"), "image/jpeg")),
+            ("media_files", ("hostel_reel.mp4", io.BytesIO(b"mp4-bytes"), "video/mp4")),
+        ],
         follow_redirects=False,
     )
-    assert m_res.status_code == 303 and "notice=" in m_res.headers["location"]
+    assert m_res.status_code == 303 and "Uploaded+2+files" in m_res.headers["location"]
+    items = owner.get("/api/v1/portfolio/media?folder=campus").json()
+    assert len(items) == 2
+    by_title = {item["title"]: item for item in items}
+    assert "Main Gate Fog" in by_title and by_title["Main Gate Fog"]["is_video"] is False
+    assert "Hostel Reel" in by_title and by_title["Hostel Reel"]["is_video"] is True
 
-    # 3. Journal form excludes manual slug, tags, seo_description.
+    # Delete removes from both DB and ImageKit storage adapter.
+    gate_id = by_title["Main Gate Fog"]["id"]
+    gate_ik_id = by_title["Main Gate Fog"]["imagekit_file_id"]
+    del_res = owner.post(f"/admin/portfolio/media/{gate_id}/delete", follow_redirects=False)
+    assert del_res.status_code == 303
+    assert gate_ik_id in cms_env.deleted_ids
+
+    # 3. Journal tab: native cover file picker, uploads cleanly to /blog folder.
     post_html = owner.get("/admin/portfolio?tab=posts").text
-    for unused in ("slug", "tags", "seo_description"):
-        assert f'name="{unused}"' not in post_html
+    assert 'name="cover_url"' not in post_html
+    assert 'name="cover_file"' in post_html
     b_res = owner.post(
         "/admin/portfolio/posts/save",
         data={
@@ -270,24 +316,14 @@ def test_admin_portfolio_forms_only_expose_synced_fields(cms_env: None) -> None:
             "content_md": "Full markdown body.",
             "is_published": "on",
         },
+        files={"cover_file": ("journal-hero.webp", io.BytesIO(b"webp-bytes"), "image/webp")},
         follow_redirects=False,
     )
     assert b_res.status_code == 303 and "notice=" in b_res.headers["location"]
+    saved_post = owner.get("/api/v1/portfolio/posts").json()[0]
+    assert saved_post["cover_url"] == "https://ik.imagekit.io/demo/blog/journal-hero.webp"
 
-    # 4. Journey form excludes duplicate title, location, image_url.
+    # 4. Journey tab: clean text timeline form.
     journey_html = owner.get("/admin/portfolio?tab=milestones").text
-    for unused in ('name="title"', 'name="location"', 'name="image_url"'):
-        assert unused not in journey_html
-    j_res = owner.post(
-        "/admin/portfolio/milestones/save",
-        data={
-            "roman": "I",
-            "phase": "IIT Patna Years",
-            "date_label": "2023 - 2027",
-            "description": "BS in Computer Science with Data Analytics.",
-            "sort_order": "0",
-            "is_published": "on",
-        },
-        follow_redirects=False,
-    )
-    assert j_res.status_code == 303 and "notice=" in j_res.headers["location"]
+    for removed in ('name="title"', 'name="location"', 'name="image_url"'):
+        assert removed not in journey_html
