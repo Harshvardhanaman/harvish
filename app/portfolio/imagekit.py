@@ -214,7 +214,11 @@ def read_and_validate_upload(
                 status_code=400,
             )
         else:
-            kind = "JPG, PNG, WebP, AVIF, MP4, or WebM" if allow_video else "JPG, PNG, WebP, or AVIF"
+            kind = (
+                "JPG, PNG, WebP, AVIF, MP4, or WebM"
+                if allow_video
+                else "JPG, PNG, WebP, or AVIF"
+            )
             raise AppError(
                 "UNSUPPORTED_FILE_TYPE",
                 f"Unsupported file type. Choose {kind}.",

@@ -11,7 +11,7 @@ APP_CSP = (
     "script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://unpkg.com; "
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
     "font-src 'self' https://fonts.gstatic.com data:; "
-    "img-src 'self' data: blob:; "
+    "img-src 'self' data: blob: https://ik.imagekit.io; "
     "media-src 'self' blob:; "
     "connect-src 'self'; "
     "frame-ancestors 'none'; "
