@@ -27,8 +27,17 @@ class PortfolioProject(Base):
     cover_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     live_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     github_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    linkedin_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    social_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    social_label: Mapped[str | None] = mapped_column(String(60), nullable=True)
     summary: Mapped[str] = mapped_column(Text, nullable=False)
     case_study_md: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    layer_1_stage: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    layer_1_title: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    layer_1_detail: Mapped[str | None] = mapped_column(Text, nullable=True)
+    layer_2_stage: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    layer_2_title: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    layer_2_detail: Mapped[str | None] = mapped_column(Text, nullable=True)
     sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     is_published: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     synced_memory_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, nullable=True)
@@ -39,7 +48,7 @@ class PortfolioProject(Base):
 
 
 class PortfolioMediaMeta(Base):
-    """Rich metadata layered on top of ImageKit files (captions, coords, dates, albums)."""
+    """Metadata layered on top of ImageKit files without leaking raw filenames."""
 
     __tablename__ = "portfolio_media_meta"
 
@@ -49,7 +58,7 @@ class PortfolioMediaMeta(Base):
     )
     folder: Mapped[str] = mapped_column(String(40), index=True, nullable=False, default="campus")
     image_url: Mapped[str] = mapped_column(String(600), nullable=False)
-    title: Mapped[str] = mapped_column(String(160), nullable=False)
+    title: Mapped[str] = mapped_column(String(160), nullable=False, default="")
     caption: Mapped[str] = mapped_column(Text, nullable=False, default="")
     location_name: Mapped[str | None] = mapped_column(String(140), nullable=True)
     coordinates: Mapped[str | None] = mapped_column(String(80), nullable=True)
@@ -106,6 +115,60 @@ class PortfolioMilestone(Base):
     sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     is_published: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_utcnow, onupdate=_utcnow
+    )
+
+
+class PortfolioSettings(Base):
+    """Single-row public copy configuration editable inside /admin/portfolio?tab=settings."""
+
+    __tablename__ = "portfolio_settings"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    singleton_key: Mapped[str] = mapped_column(
+        String(32), unique=True, nullable=False, default="main"
+    )
+    hero_first_name: Mapped[str] = mapped_column(
+        String(80), nullable=False, default="Harshvardhan"
+    )
+    hero_last_name: Mapped[str] = mapped_column(String(80), nullable=False, default="Aman")
+    hero_location: Mapped[str] = mapped_column(
+        String(120), nullable=False, default="Patna · Bihar"
+    )
+    hero_cta_label: Mapped[str] = mapped_column(
+        String(60), nullable=False, default="Scroll to explore"
+    )
+    work_eyebrow: Mapped[str] = mapped_column(
+        String(60), nullable=False, default="Selected Work"
+    )
+    work_heading: Mapped[str] = mapped_column(
+        String(160),
+        nullable=False,
+        default="Hover or scroll through any build to unlayer it.",
+    )
+    archive_eyebrow: Mapped[str] = mapped_column(
+        String(60), nullable=False, default="Archive"
+    )
+    archive_heading: Mapped[str] = mapped_column(
+        String(160),
+        nullable=False,
+        default="Every chapter, organized in quiet space.",
+    )
+    archive_subtitle: Mapped[str] = mapped_column(
+        Text,
+        nullable=False,
+        default=(
+            "Step through engineering builds, IIT Patna campus photographs, "
+            "travel frames, timeline milestones, and written reflections."
+        ),
+    )
+    footer_text: Mapped[str] = mapped_column(
+        String(140), nullable=False, default="Harshvardhan Aman · 2027"
+    )
+    harvish_url: Mapped[str] = mapped_column(
+        String(500), nullable=False, default="https://harvish.onrender.com"
+    )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_utcnow, onupdate=_utcnow
     )

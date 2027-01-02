@@ -9,7 +9,7 @@ ALLOWED_STATUSES = {"Live", "In Progress", "Upcoming"}
 
 
 def validate_safe_url(value: str | None) -> str | None:
-    """Allow only https://, http://, or single-slash relative paths (blocks javascript:/data:)."""
+    """Allow only https://, http://, or single-slash relative paths."""
     if value is None:
         return None
     cleaned = value.strip()
@@ -34,8 +34,17 @@ class ProjectPayload(BaseModel):
     cover_url: str | None = Field(default=None, max_length=500)
     live_url: str | None = Field(default=None, max_length=500)
     github_url: str | None = Field(default=None, max_length=500)
+    linkedin_url: str | None = Field(default=None, max_length=500)
+    social_url: str | None = Field(default=None, max_length=500)
+    social_label: str | None = Field(default=None, max_length=60)
     summary: str = Field(..., min_length=1, max_length=1200)
     case_study_md: str = Field(default="", max_length=40000)
+    layer_1_stage: str | None = Field(default=None, max_length=60)
+    layer_1_title: str | None = Field(default=None, max_length=120)
+    layer_1_detail: str | None = Field(default=None, max_length=1000)
+    layer_2_stage: str | None = Field(default=None, max_length=60)
+    layer_2_title: str | None = Field(default=None, max_length=120)
+    layer_2_detail: str | None = Field(default=None, max_length=1000)
     sort_order: int = 0
     is_published: bool = True
 
@@ -44,10 +53,11 @@ class ProjectPayload(BaseModel):
     def check_status(cls, value: str) -> str:
         cleaned = value.strip()
         if cleaned not in ALLOWED_STATUSES:
-            raise ValueError(f"Status must be one of: {', '.join(sorted(ALLOWED_STATUSES))}.")
+            allowed = ", ".join(sorted(ALLOWED_STATUSES))
+            raise ValueError(f"Status must be one of: {allowed}.")
         return cleaned
 
-    @field_validator("cover_url", "live_url", "github_url")
+    @field_validator("cover_url", "live_url", "github_url", "linkedin_url", "social_url")
     @classmethod
     def check_urls(cls, value: str | None) -> str | None:
         return validate_safe_url(value)
@@ -67,8 +77,17 @@ class ProjectResponse(BaseModel):
     cover_url: str | None
     live_url: str | None
     github_url: str | None
+    linkedin_url: str | None
+    social_url: str | None
+    social_label: str | None
     summary: str
     case_study_md: str
+    layer_1_stage: str | None
+    layer_1_title: str | None
+    layer_1_detail: str | None
+    layer_2_stage: str | None
+    layer_2_title: str | None
+    layer_2_detail: str | None
     sort_order: int
     is_published: bool
     synced_memory_id: uuid.UUID | None
@@ -80,7 +99,8 @@ class MediaMetaPayload(BaseModel):
     imagekit_file_id: str = Field(..., min_length=4, max_length=120)
     folder: str = Field(default="campus", max_length=40)
     image_url: str = Field(..., min_length=1, max_length=600)
-    title: str = Field(..., min_length=1, max_length=160)
+    # Blank by default so public galleries never show raw filenames.
+    title: str = Field(default="", max_length=160)
     caption: str = Field(default="", max_length=2000)
     location_name: str | None = Field(default=None, max_length=140)
     coordinates: str | None = Field(default=None, max_length=80)
@@ -98,7 +118,8 @@ class MediaMetaPayload(BaseModel):
     def check_folder(cls, value: str) -> str:
         cleaned = value.strip().lower()
         if cleaned not in ALLOWED_FOLDERS:
-            raise ValueError(f"Folder must be one of: {', '.join(sorted(ALLOWED_FOLDERS))}.")
+            allowed = ", ".join(sorted(ALLOWED_FOLDERS))
+            raise ValueError(f"Folder must be one of: {allowed}.")
         return cleaned
 
     @field_validator("image_url")
@@ -171,7 +192,6 @@ class PostResponse(BaseModel):
 class MilestonePayload(BaseModel):
     roman: str = Field(default="I", min_length=1, max_length=12)
     phase: str = Field(..., min_length=1, max_length=80)
-    # Optional so the streamlined Admin form avoids duplicating "phase" and "title".
     title: str = Field(default="", max_length=160)
     date_label: str = Field(..., min_length=1, max_length=60)
     location: str | None = Field(default=None, max_length=120)
@@ -201,3 +221,41 @@ class MilestoneResponse(BaseModel):
     is_published: bool
     created_at: datetime
     updated_at: datetime
+
+
+class SiteSettingsPayload(BaseModel):
+    hero_first_name: str = Field(..., min_length=1, max_length=80)
+    hero_last_name: str = Field(default="", max_length=80)
+    hero_location: str = Field(default="", max_length=120)
+    hero_cta_label: str = Field(..., min_length=1, max_length=60)
+    work_eyebrow: str = Field(..., min_length=1, max_length=60)
+    work_heading: str = Field(..., min_length=1, max_length=160)
+    archive_eyebrow: str = Field(..., min_length=1, max_length=60)
+    archive_heading: str = Field(..., min_length=1, max_length=160)
+    archive_subtitle: str = Field(default="", max_length=600)
+    footer_text: str = Field(..., min_length=1, max_length=140)
+    harvish_url: str = Field(..., min_length=1, max_length=500)
+
+    @field_validator("harvish_url")
+    @classmethod
+    def check_harvish_url(cls, value: str) -> str:
+        validated = validate_safe_url(value)
+        if not validated:
+            raise ValueError("Harvish URL is required.")
+        return validated
+
+
+class SiteSettingsResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    hero_first_name: str
+    hero_last_name: str
+    hero_location: str
+    hero_cta_label: str
+    work_eyebrow: str
+    work_heading: str
+    archive_eyebrow: str
+    archive_heading: str
+    archive_subtitle: str
+    footer_text: str
+    harvish_url: str

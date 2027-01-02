@@ -16,13 +16,32 @@ from app.portfolio.models import (
     PortfolioMilestone,
     PortfolioPost,
     PortfolioProject,
+    PortfolioSettings,
 )
 from app.portfolio.schemas import (
     MediaMetaPayload,
     MilestonePayload,
     PostPayload,
     ProjectPayload,
+    SiteSettingsPayload,
 )
+
+DEFAULT_SITE_SETTINGS: dict[str, str] = {
+    "hero_first_name": "Harshvardhan",
+    "hero_last_name": "Aman",
+    "hero_location": "Patna · Bihar",
+    "hero_cta_label": "Scroll to explore",
+    "work_eyebrow": "Selected Work",
+    "work_heading": "Hover or scroll through any build to unlayer it.",
+    "archive_eyebrow": "Archive",
+    "archive_heading": "Every chapter, organized in quiet space.",
+    "archive_subtitle": (
+        "Step through engineering builds, IIT Patna campus photographs, "
+        "travel frames, timeline milestones, and written reflections."
+    ),
+    "footer_text": "Harshvardhan Aman · 2027",
+    "harvish_url": "https://harvish.onrender.com",
+}
 
 
 def slugify(raw: str) -> str:
@@ -36,6 +55,13 @@ def estimate_reading_time(content_md: str) -> int:
     """Estimate reading time at ~200 words/minute with a minimum of 1 minute."""
     words = len(re.findall(r"\S+", content_md))
     return max(1, math.ceil(words / 200))
+
+
+def _opt_clean(value: str | None) -> str | None:
+    if value is None:
+        return None
+    cleaned = value.strip()
+    return cleaned or None
 
 
 def _ensure_unique_slug(
@@ -130,8 +156,17 @@ def save_project(
     project.cover_url = payload.cover_url
     project.live_url = payload.live_url
     project.github_url = payload.github_url
+    project.linkedin_url = payload.linkedin_url
+    project.social_url = payload.social_url
+    project.social_label = _opt_clean(payload.social_label)
     project.summary = payload.summary.strip()
     project.case_study_md = payload.case_study_md.strip()
+    project.layer_1_stage = _opt_clean(payload.layer_1_stage)
+    project.layer_1_title = _opt_clean(payload.layer_1_title)
+    project.layer_1_detail = _opt_clean(payload.layer_1_detail)
+    project.layer_2_stage = _opt_clean(payload.layer_2_stage)
+    project.layer_2_title = _opt_clean(payload.layer_2_title)
+    project.layer_2_detail = _opt_clean(payload.layer_2_detail)
     project.sort_order = payload.sort_order
     project.is_published = payload.is_published
 
@@ -153,13 +188,24 @@ def sync_project_to_rag(
     parts = [
         f"Project: {project.title} ({project.status}).",
         f"Role: {project.role}.",
-        f"Tech stack: {project.stack}.",
+        f"Focus: {project.stack}.",
         f"Summary: {project.summary}",
     ]
     if project.live_url:
         parts.append(f"Live URL: {project.live_url}")
     if project.github_url:
         parts.append(f"GitHub: {project.github_url}")
+    if project.linkedin_url:
+        parts.append(f"LinkedIn post: {project.linkedin_url}")
+    if project.social_url:
+        label = project.social_label or "Social post"
+        parts.append(f"{label}: {project.social_url}")
+    if project.layer_1_title and project.layer_1_detail:
+        stage1 = project.layer_1_stage or "Foundation"
+        parts.append(f"{stage1} — {project.layer_1_title}: {project.layer_1_detail}")
+    if project.layer_2_title and project.layer_2_detail:
+        stage2 = project.layer_2_stage or "Core Experience"
+        parts.append(f"{stage2} — {project.layer_2_title}: {project.layer_2_detail}")
     if project.case_study_md:
         parts.append(project.case_study_md[:2400])
 
@@ -220,10 +266,10 @@ def upsert_media_meta(
     item.image_url = payload.image_url
     item.title = payload.title.strip()
     item.caption = payload.caption.strip()
-    item.location_name = payload.location_name.strip() if payload.location_name else None
-    item.coordinates = payload.coordinates.strip() if payload.coordinates else None
-    item.taken_date = payload.taken_date.strip() if payload.taken_date else None
-    item.album_name = payload.album_name.strip() if payload.album_name else None
+    item.location_name = _opt_clean(payload.location_name)
+    item.coordinates = _opt_clean(payload.coordinates)
+    item.taken_date = _opt_clean(payload.taken_date)
+    item.album_name = _opt_clean(payload.album_name)
     item.width = payload.width
     item.height = payload.height
     item.is_video = payload.is_video
@@ -364,7 +410,7 @@ def save_milestone(
     item.phase = clean_phase
     item.title = payload.title.strip() or clean_phase
     item.date_label = payload.date_label.strip()
-    item.location = payload.location.strip() if payload.location else None
+    item.location = _opt_clean(payload.location)
     item.description = payload.description.strip()
     item.image_url = payload.image_url
     item.sort_order = payload.sort_order
@@ -379,3 +425,41 @@ def delete_milestone(db: Session, milestone_id: uuid.UUID) -> None:
     item = get_milestone_by_id(db, milestone_id)
     db.delete(item)
     db.commit()
+
+
+# --- Site Copy Settings ---
+
+
+def get_site_settings(db: Session) -> PortfolioSettings:
+    """Return persisted settings row, or an unsaved defaults instance without mutating DB."""
+    row = db.scalar(
+        select(PortfolioSettings).where(PortfolioSettings.singleton_key == "main")
+    )
+    if row is not None:
+        return row
+    return PortfolioSettings(singleton_key="main", **DEFAULT_SITE_SETTINGS)
+
+
+def save_site_settings(db: Session, payload: SiteSettingsPayload) -> PortfolioSettings:
+    row = db.scalar(
+        select(PortfolioSettings).where(PortfolioSettings.singleton_key == "main")
+    )
+    if row is None:
+        row = PortfolioSettings(singleton_key="main")
+        db.add(row)
+
+    row.hero_first_name = payload.hero_first_name.strip()
+    row.hero_last_name = payload.hero_last_name.strip()
+    row.hero_location = payload.hero_location.strip()
+    row.hero_cta_label = payload.hero_cta_label.strip()
+    row.work_eyebrow = payload.work_eyebrow.strip()
+    row.work_heading = payload.work_heading.strip()
+    row.archive_eyebrow = payload.archive_eyebrow.strip()
+    row.archive_heading = payload.archive_heading.strip()
+    row.archive_subtitle = payload.archive_subtitle.strip()
+    row.footer_text = payload.footer_text.strip()
+    row.harvish_url = payload.harvish_url.strip()
+
+    db.commit()
+    db.refresh(row)
+    return row

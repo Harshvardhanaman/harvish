@@ -19,20 +19,20 @@ from app.portfolio.imagekit import (
     MediaStorage,
     get_optional_media_storage,
     read_and_validate_upload,
-    title_from_filename,
 )
 from app.portfolio.schemas import (
     MediaMetaPayload,
     MilestonePayload,
     PostPayload,
     ProjectPayload,
+    SiteSettingsPayload,
 )
 
 TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "web" / "templates"
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 router = APIRouter(prefix="/admin/portfolio", include_in_schema=False)
 
-VALID_TABS = {"projects", "media", "posts", "milestones"}
+VALID_TABS = {"projects", "media", "posts", "milestones", "settings"}
 
 
 def _bool(val: str | None) -> bool:
@@ -44,6 +44,11 @@ def _int(val: str | None, default: int = 0) -> int:
         return int((val or "").strip())
     except ValueError:
         return default
+
+
+def _opt_str(val: str | None) -> str | None:
+    cleaned = (val or "").strip()
+    return cleaned or None
 
 
 def _opt_uuid(val: str | None) -> uuid.UUID | None:
@@ -112,10 +117,11 @@ def portfolio_admin_page(
     media_items = service.list_media_meta(db, include_hidden=True)
     posts = service.list_posts(db, include_unpublished=True)
     milestones = service.list_milestones(db, include_unpublished=True)
+    site_settings = service.get_site_settings(db)
 
     edit_uuid = _opt_uuid(edit_id)
     editing = None
-    if edit_uuid:
+    if edit_uuid and active_tab in {"projects", "media", "posts", "milestones"}:
         pool = {
             "projects": projects,
             "media": media_items,
@@ -137,6 +143,7 @@ def portfolio_admin_page(
             "media_items": media_items,
             "posts": posts,
             "milestones": milestones,
+            "site_settings": site_settings,
         },
     )
 
@@ -153,7 +160,18 @@ def admin_save_project(
     cover_file: UploadFile | None = File(default=None),
     remove_cover: str | None = Form(default=None),
     live_url: str = Form(default=""),
+    github_url: str = Form(default=""),
+    linkedin_url: str = Form(default=""),
+    social_label: str = Form(default=""),
+    social_url: str = Form(default=""),
     summary: str = Form(default=""),
+    case_study_md: str = Form(default=""),
+    layer_1_stage: str = Form(default=""),
+    layer_1_title: str = Form(default=""),
+    layer_1_detail: str = Form(default=""),
+    layer_2_stage: str = Form(default=""),
+    layer_2_title: str = Form(default=""),
+    layer_2_detail: str = Form(default=""),
     sort_order: str = Form(default="0"),
     is_published: str | None = Form(default=None),
     _auth: AuthContext = Depends(require_owner),
@@ -185,10 +203,19 @@ def admin_save_project(
             status=status,
             is_flagship=_bool(is_flagship),
             cover_url=cover_url,
-            live_url=live_url.strip() or None,
-            github_url=existing.github_url if existing else None,
+            live_url=_opt_str(live_url),
+            github_url=_opt_str(github_url),
+            linkedin_url=_opt_str(linkedin_url),
+            social_label=_opt_str(social_label),
+            social_url=_opt_str(social_url),
             summary=summary,
-            case_study_md=existing.case_study_md if existing else "",
+            case_study_md=case_study_md,
+            layer_1_stage=_opt_str(layer_1_stage),
+            layer_1_title=_opt_str(layer_1_title),
+            layer_1_detail=_opt_str(layer_1_detail),
+            layer_2_stage=_opt_str(layer_2_stage),
+            layer_2_title=_opt_str(layer_2_title),
+            layer_2_detail=_opt_str(layer_2_detail),
             sort_order=_int(sort_order, 0),
             is_published=_bool(is_published),
         )
@@ -248,14 +275,12 @@ def admin_save_media(
         hidden_flag = _bool(is_hidden)
         clean_folder = folder.strip().lower()
 
-        # Editing an existing entry (optionally replacing the file from PC/mobile).
         if existing is not None:
             file_id = existing.imagekit_file_id
             image_url = existing.image_url
             width = existing.width
             height = existing.height
             is_video = existing.is_video
-            final_title = base_title or existing.title
 
             if selected:
                 upload = selected[0]
@@ -271,14 +296,13 @@ def admin_save_media(
                 image_url = uploaded.url
                 width = uploaded.width
                 height = uploaded.height
-                if not base_title:
-                    final_title = title_from_filename(upload.filename or fname)
 
+            # Never substitute filenames when title is blank.
             payload = MediaMetaPayload(
                 imagekit_file_id=file_id,
                 folder=clean_folder,
                 image_url=image_url,
-                title=final_title,
+                title=base_title,
                 caption=existing.caption,
                 location_name=existing.location_name,
                 coordinates=existing.coordinates,
@@ -292,9 +316,9 @@ def admin_save_media(
                 sort_order=base_order,
             )
             saved = service.upsert_media_meta(db, payload, media_id=existing.id)
-            return _redirect("media", notice=f"Updated: {saved.title}")
+            label = saved.title or "untitled item"
+            return _redirect("media", notice=f"Updated: {label}")
 
-        # Creating one or multiple new entries directly from PC/mobile picker.
         if not selected:
             raise AppError(
                 "EMPTY_UPLOAD",
@@ -313,10 +337,11 @@ def admin_save_media(
                 folder=clean_folder,
                 is_video=is_video,
             )
+            # Keep title blank unless the owner explicitly entered one.
             if base_title:
                 item_title = base_title if len(selected) == 1 else f"{base_title} {idx + 1}"
             else:
-                item_title = title_from_filename(upload.filename or fname)
+                item_title = ""
 
             payload = MediaMetaPayload(
                 imagekit_file_id=uploaded.file_id,
@@ -333,8 +358,8 @@ def admin_save_media(
             service.upsert_media_meta(db, payload)
             count += 1
 
-        label = "file" if count == 1 else "files"
-        return _redirect("media", notice=f"Uploaded {count} {label} directly to /{clean_folder}.")
+        word = "file" if count == 1 else "files"
+        return _redirect("media", notice=f"Uploaded {count} {word} to /{clean_folder}.")
     except (ValidationError, AppError, ValueError) as exc:
         return _redirect("media", error=_format_error(exc))
 
@@ -351,7 +376,8 @@ def admin_delete_media(
         if storage is not None:
             storage.delete_file(item.imagekit_file_id)
         service.delete_media_meta(db, media_id)
-        return _redirect("media", notice=f"Deleted '{item.title}'.")
+        label = item.title or "media item"
+        return _redirect("media", notice=f"Deleted '{label}'.")
     except AppError as exc:
         return _redirect("media", error=exc.message)
 
@@ -471,3 +497,39 @@ def admin_delete_milestone(
         return _redirect("milestones", notice="Milestone removed.")
     except AppError as exc:
         return _redirect("milestones", error=exc.message)
+
+
+@router.post("/settings/save")
+def admin_save_settings(
+    hero_first_name: str = Form(default=""),
+    hero_last_name: str = Form(default=""),
+    hero_location: str = Form(default=""),
+    hero_cta_label: str = Form(default=""),
+    work_eyebrow: str = Form(default=""),
+    work_heading: str = Form(default=""),
+    archive_eyebrow: str = Form(default=""),
+    archive_heading: str = Form(default=""),
+    archive_subtitle: str = Form(default=""),
+    footer_text: str = Form(default=""),
+    harvish_url: str = Form(default=""),
+    _auth: AuthContext = Depends(require_owner),
+    db: Session = Depends(get_db),
+) -> RedirectResponse:
+    try:
+        payload = SiteSettingsPayload(
+            hero_first_name=hero_first_name,
+            hero_last_name=hero_last_name,
+            hero_location=hero_location,
+            hero_cta_label=hero_cta_label,
+            work_eyebrow=work_eyebrow,
+            work_heading=work_heading,
+            archive_eyebrow=archive_eyebrow,
+            archive_heading=archive_heading,
+            archive_subtitle=archive_subtitle,
+            footer_text=footer_text,
+            harvish_url=harvish_url,
+        )
+        service.save_site_settings(db, payload)
+        return _redirect("settings", notice="Site copy saved.")
+    except (ValidationError, AppError, ValueError) as exc:
+        return _redirect("settings", error=_format_error(exc))

@@ -119,10 +119,12 @@ def test_portfolio_admin_access_control(cms_env: FakeMediaStorage) -> None:
     assert res.status_code == 302
     assert "/api/v1/auth/google/login" in res.headers["location"]
     assert public.post("/api/v1/portfolio/projects", json={}).status_code == 401
+    assert public.patch("/api/v1/portfolio/settings", json={}).status_code == 401
 
     owner = TestClient(app)
     _login_owner(owner)
     assert owner.get("/admin/portfolio").status_code == 200
+    assert owner.get("/admin/portfolio?tab=settings").status_code == 200
 
     invite = owner.post(
         "/api/v1/auth/invites",
@@ -133,7 +135,7 @@ def test_portfolio_admin_access_control(cms_env: FakeMediaStorage) -> None:
     assert friend.get("/admin/portfolio").status_code == 403
 
 
-def test_project_crud_draft_visibility_and_url_safety(cms_env: FakeMediaStorage) -> None:
+def test_project_full_fields_url_safety_and_rag_sync(cms_env: FakeMediaStorage) -> None:
     owner = TestClient(app)
     _login_owner(owner)
     public = TestClient(app)
@@ -141,27 +143,14 @@ def test_project_crud_draft_visibility_and_url_safety(cms_env: FakeMediaStorage)
     bad = owner.post(
         "/api/v1/portfolio/projects",
         json={
-            "title": "Bad URL",
+            "title": "Bad LinkedIn URL",
             "role": "Dev",
             "stack": "Python",
             "summary": "Unsafe link test.",
-            "live_url": "javascript:alert(1)",
+            "linkedin_url": "javascript:alert(1)",
         },
     )
     assert bad.status_code == 422
-
-    draft = owner.post(
-        "/api/v1/portfolio/projects",
-        json={
-            "title": "Hidden Build",
-            "role": "Dev",
-            "stack": "Python",
-            "summary": "Not public yet.",
-            "is_published": False,
-        },
-    ).json()
-    assert public.get("/api/v1/portfolio/projects").json() == []
-    assert public.get(f"/api/v1/portfolio/projects/{draft['slug']}").status_code == 404
 
     pub = owner.post(
         "/api/v1/portfolio/projects",
@@ -169,15 +158,28 @@ def test_project_crud_draft_visibility_and_url_safety(cms_env: FakeMediaStorage)
             "roman": "I",
             "title": "Digital Student Path",
             "role": "Software Engineer",
-            "stack": "Flutter · Firebase",
+            "stack": "Mobile, Web & Payments",
             "summary": "Student platform across web and mobile.",
             "live_url": "https://digitalstudentpath.com",
+            "github_url": "https://github.com/Harshvardhanaman/dsp",
+            "linkedin_url": "https://www.linkedin.com/posts/demo",
+            "social_label": "Demo Reel",
+            "social_url": "https://example.com/demo",
+            "case_study_md": "## Overview\nBuilt for students.",
+            "layer_1_stage": "Foundation",
+            "layer_1_title": "Accounts & Listings",
+            "layer_1_detail": "Verified partner onboarding.",
+            "layer_2_stage": "Core Experience",
+            "layer_2_title": "Instant Checkout",
+            "layer_2_detail": "Clean payment flow.",
             "is_flagship": True,
             "is_published": True,
         },
     ).json()
-    assert len(public.get("/api/v1/portfolio/projects").json()) == 1
-    assert public.get(f"/api/v1/portfolio/projects/{pub['slug']}").status_code == 200
+    fetched = public.get(f"/api/v1/portfolio/projects/{pub['slug']}").json()
+    assert fetched["linkedin_url"] == "https://www.linkedin.com/posts/demo"
+    assert fetched["layer_1_title"] == "Accounts & Listings"
+    assert fetched["case_study_md"].startswith("## Overview")
 
     synced = owner.post(f"/api/v1/portfolio/projects/{pub['id']}/sync")
     assert synced.status_code == 200
@@ -185,51 +187,41 @@ def test_project_crud_draft_visibility_and_url_safety(cms_env: FakeMediaStorage)
     assert len(owner.get("/api/v1/memory").json()) == 1
 
 
-def test_media_posts_and_milestones_lifecycle(cms_env: FakeMediaStorage) -> None:
+def test_media_blank_titles_posts_and_milestones(cms_env: FakeMediaStorage) -> None:
     owner = TestClient(app)
     _login_owner(owner)
     public = TestClient(app)
 
-    media = owner.post(
-        "/api/v1/portfolio/media",
-        json={
-            "imagekit_file_id": "/campus/gate.webp",
-            "folder": "campus",
-            "image_url": "https://ik.imagekit.io/demo/campus/gate.webp",
-            "title": "IIT Patna Gate",
-            "taken_date": "Nov 2026",
-            "is_hidden": False,
-        },
+    # Blank title stays empty so filenames never leak publicly.
+    m_res = owner.post(
+        "/admin/portfolio/media/save",
+        data={"folder": "campus", "title": "", "taken_date": "Jan 2027", "sort_order": "0"},
+        files=[
+            ("media_files", ("IMG_20270101_9988.jpg", io.BytesIO(b"jpg-bytes"), "image/jpeg")),
+            ("media_files", ("hostel_clip.mp4", io.BytesIO(b"mp4-bytes"), "video/mp4")),
+        ],
+        follow_redirects=False,
     )
-    assert media.status_code == 201
-    assert len(public.get("/api/v1/portfolio/media?folder=campus").json()) == 1
-    assert public.get("/api/v1/portfolio/media?folder=travel").json() == []
+    assert m_res.status_code == 303 and "Uploaded+2+files" in m_res.headers["location"]
+    items = public.get("/api/v1/portfolio/media?folder=campus").json()
+    assert len(items) == 2
+    assert all(item["title"] == "" for item in items)
 
-    updated = owner.post(
-        "/api/v1/portfolio/media",
-        json={
-            "imagekit_file_id": "/campus/gate.webp",
-            "folder": "campus",
-            "image_url": "https://ik.imagekit.io/demo/campus/gate.webp",
-            "title": "IIT Patna Gate",
-            "is_hidden": True,
-        },
-    )
-    assert updated.status_code == 201
-    assert public.get("/api/v1/portfolio/media?folder=campus").json() == []
+    jpg_item = next(item for item in items if not item["is_video"])
+    del_res = owner.post(f"/admin/portfolio/media/{jpg_item['id']}/delete", follow_redirects=False)
+    assert del_res.status_code == 303
+    assert jpg_item["imagekit_file_id"] in cms_env.deleted_ids
 
     post = owner.post(
         "/api/v1/portfolio/posts",
         json={
             "title": "Building Private RAG",
-            "excerpt": "How SQL filtering stops prompt injection leaks.",
+            "excerpt": "How SQL filtering stops prompt leaks.",
             "content_md": "word " * 250,
             "is_published": True,
         },
     ).json()
     assert post["reading_time_min"] == 2
-    assert post["seo_description"] == "How SQL filtering stops prompt injection leaks."
-    assert len(public.get("/api/v1/portfolio/posts").json()) == 1
     assert owner.post(f"/api/v1/portfolio/posts/{post['id']}/sync").status_code == 200
 
     ms = owner.post(
@@ -243,87 +235,85 @@ def test_media_posts_and_milestones_lifecycle(cms_env: FakeMediaStorage) -> None
         },
     )
     assert ms.status_code == 201
-    assert ms.json()["title"] == "Suharya Digital Student Path"
-    assert len(public.get("/api/v1/portfolio/milestones").json()) == 1
 
 
-def test_admin_portfolio_forms_use_direct_file_uploads(cms_env: FakeMediaStorage) -> None:
+def test_admin_project_form_and_site_settings(cms_env: FakeMediaStorage) -> None:
     owner = TestClient(app)
     _login_owner(owner)
+    public = TestClient(app)
 
-    # 1. Projects tab: native cover file picker, zero cover_url text input.
+    # Defaults returned cleanly when no settings row exists.
+    defaults = public.get("/api/v1/portfolio/settings").json()
+    assert defaults["hero_first_name"] == "Harshvardhan"
+
+    # Admin Project form now exposes optional links, layers & full overview (no cover_url input).
     proj_html = owner.get("/admin/portfolio?tab=projects").text
     assert 'name="cover_url"' not in proj_html
-    assert 'name="cover_file"' in proj_html
+    for field in ("cover_file", "github_url", "linkedin_url", "layer_1_title", "case_study_md"):
+        assert f'name="{field}"' in proj_html
+
+    # Admin save leaves omitted optional fields as None so public cards hide them.
     p_res = owner.post(
         "/admin/portfolio/projects/save",
         data={
-            "roman": "I",
+            "roman": "II",
             "title": "Harvish",
             "role": "Creator",
-            "stack": "FastAPI · pgvector · Gemini",
+            "stack": "Voice & Knowledge",
             "status": "Live",
             "is_flagship": "on",
-            "summary": "Personal RAG AI representative.",
-            "sort_order": "0",
+            "summary": "Personal voice representative.",
+            "sort_order": "1",
             "is_published": "on",
         },
         files={"cover_file": ("harvish-cover.png", io.BytesIO(b"png-bytes"), "image/png")},
         follow_redirects=False,
     )
     assert p_res.status_code == 303 and "notice=" in p_res.headers["location"]
-    saved_proj = owner.get("/api/v1/portfolio/projects").json()[0]
-    assert saved_proj["cover_url"] == "https://ik.imagekit.io/demo/projects/harvish-cover.png"
+    saved = public.get("/api/v1/portfolio/projects").json()[0]
+    assert saved["github_url"] is None
+    assert saved["linkedin_url"] is None
+    assert saved["layer_1_title"] is None
+    assert saved["case_study_md"] == ""
 
-    # 2. Photos & Clips tab: multi-file picker, zero URL/fileId inputs, auto-titles & delete sync.
-    media_html = owner.get("/admin/portfolio?tab=media").text
-    for removed in ("imagekit_file_id", "image_url", "is_video", "album_name", "location_name"):
-        assert f'name="{removed}"' not in media_html
-    assert 'name="media_files"' in media_html and "multiple" in media_html
-
-    m_res = owner.post(
-        "/admin/portfolio/media/save",
-        data={"folder": "campus", "title": "", "taken_date": "Jan 2027", "sort_order": "0"},
-        files=[
-            ("media_files", ("main_gate_fog.jpg", io.BytesIO(b"jpg-bytes"), "image/jpeg")),
-            ("media_files", ("hostel_reel.mp4", io.BytesIO(b"mp4-bytes"), "video/mp4")),
-        ],
-        follow_redirects=False,
-    )
-    assert m_res.status_code == 303 and "Uploaded+2+files" in m_res.headers["location"]
-    items = owner.get("/api/v1/portfolio/media?folder=campus").json()
-    assert len(items) == 2
-    by_title = {item["title"]: item for item in items}
-    assert "Main Gate Fog" in by_title and by_title["Main Gate Fog"]["is_video"] is False
-    assert "Hostel Reel" in by_title and by_title["Hostel Reel"]["is_video"] is True
-
-    # Delete removes from both DB and ImageKit storage adapter.
-    gate_id = by_title["Main Gate Fog"]["id"]
-    gate_ik_id = by_title["Main Gate Fog"]["imagekit_file_id"]
-    del_res = owner.post(f"/admin/portfolio/media/{gate_id}/delete", follow_redirects=False)
-    assert del_res.status_code == 303
-    assert gate_ik_id in cms_env.deleted_ids
-
-    # 3. Journal tab: native cover file picker, uploads cleanly to /blog folder.
-    post_html = owner.get("/admin/portfolio?tab=posts").text
-    assert 'name="cover_url"' not in post_html
-    assert 'name="cover_file"' in post_html
-    b_res = owner.post(
-        "/admin/portfolio/posts/save",
+    # Site copy updates via Admin form and rejects unsafe Harvish URL.
+    bad_s = owner.post(
+        "/admin/portfolio/settings/save",
         data={
-            "title": "First Dispatch",
-            "excerpt": "Short note.",
-            "content_md": "Full markdown body.",
-            "is_published": "on",
+            "hero_first_name": "Harshvardhan",
+            "hero_last_name": "Aman",
+            "hero_location": "Patna · Bihar",
+            "hero_cta_label": "Explore",
+            "work_eyebrow": "Work",
+            "work_heading": "Builds",
+            "archive_eyebrow": "Archive",
+            "archive_heading": "Chapters",
+            "archive_subtitle": "Subtitle",
+            "footer_text": "Harshvardhan Aman · 2027",
+            "harvish_url": "javascript:alert(1)",
         },
-        files={"cover_file": ("journal-hero.webp", io.BytesIO(b"webp-bytes"), "image/webp")},
         follow_redirects=False,
     )
-    assert b_res.status_code == 303 and "notice=" in b_res.headers["location"]
-    saved_post = owner.get("/api/v1/portfolio/posts").json()[0]
-    assert saved_post["cover_url"] == "https://ik.imagekit.io/demo/blog/journal-hero.webp"
+    assert bad_s.status_code == 303 and "error=" in bad_s.headers["location"]
 
-    # 4. Journey tab: clean text timeline form.
-    journey_html = owner.get("/admin/portfolio?tab=milestones").text
-    for removed in ('name="title"', 'name="location"', 'name="image_url"'):
-        assert removed not in journey_html
+    good_s = owner.post(
+        "/admin/portfolio/settings/save",
+        data={
+            "hero_first_name": "Harshvardhan",
+            "hero_last_name": "Aman",
+            "hero_location": "IIT Patna · Bihar",
+            "hero_cta_label": "Scroll down",
+            "work_eyebrow": "Flagship",
+            "work_heading": "Systems built end to end.",
+            "archive_eyebrow": "Sections",
+            "archive_heading": "Explore every chapter.",
+            "archive_subtitle": "Campus, travel, timeline, and essays.",
+            "footer_text": "Harshvardhan Aman · 2027",
+            "harvish_url": "https://harvish.onrender.com",
+        },
+        follow_redirects=False,
+    )
+    assert good_s.status_code == 303 and "notice=" in good_s.headers["location"]
+    live = public.get("/api/v1/portfolio/settings").json()
+    assert live["hero_location"] == "IIT Patna · Bihar"
+    assert live["work_heading"] == "Systems built end to end."

@@ -17,12 +17,19 @@ from app.portfolio.schemas import (
     PostResponse,
     ProjectPayload,
     ProjectResponse,
+    SiteSettingsPayload,
+    SiteSettingsResponse,
 )
 
 router = APIRouter(prefix="/portfolio", tags=["portfolio"])
 
 
 # --- Public Read Endpoints (consumed by harshvardhan-portfolio frontend) ---
+
+
+@router.get("/settings", response_model=SiteSettingsResponse)
+def public_get_settings(db: Session = Depends(get_db)) -> SiteSettingsResponse:
+    return SiteSettingsResponse.model_validate(service.get_site_settings(db))
 
 
 @router.get("/projects", response_model=list[ProjectResponse])
@@ -59,6 +66,15 @@ def public_list_milestones(db: Session = Depends(get_db)) -> list[MilestoneRespo
 
 
 # --- Owner-Only Write Endpoints ---
+
+
+@router.patch("/settings", response_model=SiteSettingsResponse)
+def owner_update_settings(
+    payload: SiteSettingsPayload,
+    _auth: AuthContext = Depends(require_owner),
+    db: Session = Depends(get_db),
+) -> SiteSettingsResponse:
+    return SiteSettingsResponse.model_validate(service.save_site_settings(db, payload))
 
 
 @router.post("/projects", response_model=ProjectResponse, status_code=201)
