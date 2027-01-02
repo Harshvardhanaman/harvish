@@ -1,3 +1,4 @@
+import json
 import uuid
 from datetime import UTC, datetime
 
@@ -32,6 +33,11 @@ class PortfolioProject(Base):
     social_label: Mapped[str | None] = mapped_column(String(60), nullable=True)
     summary: Mapped[str] = mapped_column(Text, nullable=False)
     case_study_md: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    # Dynamic JSON array storing 0..20 ordered layer cards for each project.
+    layers_json: Mapped[str] = mapped_column(
+        Text, nullable=False, default="[]", server_default="[]"
+    )
+    # Legacy layer columns retained for zero-loss backward compatibility.
     layer_1_stage: Mapped[str | None] = mapped_column(String(60), nullable=True)
     layer_1_title: Mapped[str | None] = mapped_column(String(120), nullable=True)
     layer_1_detail: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -45,6 +51,46 @@ class PortfolioProject(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_utcnow, onupdate=_utcnow
     )
+
+    @property
+    def layers(self) -> list[dict[str, str]]:
+        """Return ordered layer cards from layers_json, falling back to legacy columns."""
+        try:
+            raw = json.loads(self.layers_json or "[]")
+        except (TypeError, ValueError):
+            raw = []
+
+        if isinstance(raw, list) and raw:
+            parsed: list[dict[str, str]] = []
+            for entry in raw:
+                if not isinstance(entry, dict):
+                    continue
+                title = str(entry.get("title") or "").strip()
+                detail = str(entry.get("detail") or "").strip()
+                stage = str(entry.get("stage") or "Layer").strip() or "Layer"
+                if title and detail:
+                    parsed.append({"stage": stage, "title": title, "detail": detail})
+            if parsed:
+                return parsed
+
+        legacy: list[dict[str, str]] = []
+        if self.layer_1_title and self.layer_1_detail:
+            legacy.append(
+                {
+                    "stage": self.layer_1_stage or "Foundation",
+                    "title": self.layer_1_title,
+                    "detail": self.layer_1_detail,
+                }
+            )
+        if self.layer_2_title and self.layer_2_detail:
+            legacy.append(
+                {
+                    "stage": self.layer_2_stage or "Core Experience",
+                    "title": self.layer_2_title,
+                    "detail": self.layer_2_detail,
+                }
+            )
+        return legacy
 
 
 class PortfolioMediaMeta(Base):

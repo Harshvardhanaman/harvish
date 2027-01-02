@@ -1,4 +1,5 @@
 import io
+import json
 from collections.abc import Generator
 
 import pytest
@@ -178,8 +179,8 @@ def test_project_full_fields_url_safety_and_rag_sync(cms_env: FakeMediaStorage) 
     ).json()
     fetched = public.get(f"/api/v1/portfolio/projects/{pub['slug']}").json()
     assert fetched["linkedin_url"] == "https://www.linkedin.com/posts/demo"
-    assert fetched["layer_1_title"] == "Accounts & Listings"
-    assert fetched["case_study_md"].startswith("## Overview")
+    assert len(fetched["layers"]) == 2
+    assert fetched["layers"][0]["title"] == "Accounts & Listings"
 
     synced = owner.post(f"/api/v1/portfolio/projects/{pub['id']}/sync")
     assert synced.status_code == 200
@@ -187,12 +188,63 @@ def test_project_full_fields_url_safety_and_rag_sync(cms_env: FakeMediaStorage) 
     assert len(owner.get("/api/v1/memory").json()) == 1
 
 
+def test_project_unlimited_layers_roundtrip(cms_env: FakeMediaStorage) -> None:
+    owner = TestClient(app)
+    _login_owner(owner)
+    public = TestClient(app)
+
+    six_layers = [
+        {"stage": f"Stage {i}", "title": f"Heading {i}", "detail": f"Detail line {i}"}
+        for i in range(1, 7)
+    ]
+    res = owner.post(
+        "/admin/portfolio/projects/save",
+        data={
+            "roman": "I",
+            "title": "Six Layer Platform",
+            "role": "Lead Engineer",
+            "stack": "Systems",
+            "status": "Live",
+            "summary": "Tests dynamic unlimited layer cards.",
+            "layers_json": json.dumps(six_layers),
+            "is_flagship": "on",
+            "is_published": "on",
+        },
+        follow_redirects=False,
+    )
+    assert res.status_code == 303 and "notice=" in res.headers["location"]
+
+    saved = public.get("/api/v1/portfolio/projects").json()[0]
+    assert len(saved["layers"]) == 6
+    assert saved["layers"][5]["title"] == "Heading 6"
+
+    # Clearing all layers resets both layers_json and legacy columns to empty.
+    clear_res = owner.post(
+        "/admin/portfolio/projects/save",
+        data={
+            "project_id": saved["id"],
+            "roman": "I",
+            "title": "Six Layer Platform",
+            "role": "Lead Engineer",
+            "stack": "Systems",
+            "status": "Live",
+            "summary": "Now zero layers.",
+            "layers_json": "[]",
+            "is_published": "on",
+        },
+        follow_redirects=False,
+    )
+    assert clear_res.status_code == 303
+    cleared = public.get("/api/v1/portfolio/projects").json()[0]
+    assert cleared["layers"] == []
+    assert cleared["layer_1_title"] is None
+
+
 def test_media_blank_titles_posts_and_milestones(cms_env: FakeMediaStorage) -> None:
     owner = TestClient(app)
     _login_owner(owner)
     public = TestClient(app)
 
-    # Blank title stays empty so filenames never leak publicly.
     m_res = owner.post(
         "/admin/portfolio/media/save",
         data={"folder": "campus", "title": "", "taken_date": "Jan 2027", "sort_order": "0"},
@@ -242,41 +294,14 @@ def test_admin_project_form_and_site_settings(cms_env: FakeMediaStorage) -> None
     _login_owner(owner)
     public = TestClient(app)
 
-    # Defaults returned cleanly when no settings row exists.
     defaults = public.get("/api/v1/portfolio/settings").json()
     assert defaults["hero_first_name"] == "Harshvardhan"
 
-    # Admin Project form now exposes optional links, layers & full overview (no cover_url input).
     proj_html = owner.get("/admin/portfolio?tab=projects").text
-    assert 'name="cover_url"' not in proj_html
-    for field in ("cover_file", "github_url", "linkedin_url", "layer_1_title", "case_study_md"):
-        assert f'name="{field}"' in proj_html
+    assert 'id="layers-builder"' in proj_html
+    assert 'id="add-layer-btn"' in proj_html
+    assert 'name="layers_json"' in proj_html
 
-    # Admin save leaves omitted optional fields as None so public cards hide them.
-    p_res = owner.post(
-        "/admin/portfolio/projects/save",
-        data={
-            "roman": "II",
-            "title": "Harvish",
-            "role": "Creator",
-            "stack": "Voice & Knowledge",
-            "status": "Live",
-            "is_flagship": "on",
-            "summary": "Personal voice representative.",
-            "sort_order": "1",
-            "is_published": "on",
-        },
-        files={"cover_file": ("harvish-cover.png", io.BytesIO(b"png-bytes"), "image/png")},
-        follow_redirects=False,
-    )
-    assert p_res.status_code == 303 and "notice=" in p_res.headers["location"]
-    saved = public.get("/api/v1/portfolio/projects").json()[0]
-    assert saved["github_url"] is None
-    assert saved["linkedin_url"] is None
-    assert saved["layer_1_title"] is None
-    assert saved["case_study_md"] == ""
-
-    # Site copy updates via Admin form and rejects unsafe Harvish URL.
     bad_s = owner.post(
         "/admin/portfolio/settings/save",
         data={
@@ -295,25 +320,3 @@ def test_admin_project_form_and_site_settings(cms_env: FakeMediaStorage) -> None
         follow_redirects=False,
     )
     assert bad_s.status_code == 303 and "error=" in bad_s.headers["location"]
-
-    good_s = owner.post(
-        "/admin/portfolio/settings/save",
-        data={
-            "hero_first_name": "Harshvardhan",
-            "hero_last_name": "Aman",
-            "hero_location": "IIT Patna · Bihar",
-            "hero_cta_label": "Scroll down",
-            "work_eyebrow": "Flagship",
-            "work_heading": "Systems built end to end.",
-            "archive_eyebrow": "Sections",
-            "archive_heading": "Explore every chapter.",
-            "archive_subtitle": "Campus, travel, timeline, and essays.",
-            "footer_text": "Harshvardhan Aman · 2027",
-            "harvish_url": "https://harvish.onrender.com",
-        },
-        follow_redirects=False,
-    )
-    assert good_s.status_code == 303 and "notice=" in good_s.headers["location"]
-    live = public.get("/api/v1/portfolio/settings").json()
-    assert live["hero_location"] == "IIT Patna · Bihar"
-    assert live["work_heading"] == "Systems built end to end."

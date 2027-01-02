@@ -3,7 +3,6 @@
 {% block content %}
 <div class="relative z-10 min-h-dvh px-4 py-6 sm:px-8">
   <div class="mx-auto max-w-5xl space-y-6">
-    <!-- Top Header -->
     <header class="prism-panel flex flex-wrap items-center justify-between gap-4 rounded-[26px] px-5 py-4 sm:px-7">
       <div>
         <p class="font-mono text-[11px] uppercase tracking-wider text-[var(--accent)]">Owner CMS</p>
@@ -22,10 +21,9 @@
       </div>
     </header>
 
-    <!-- Status Banners -->
     {% if not upload_ready %}
     <div class="prism-card-warn rounded-2xl px-5 py-3 text-[13.5px]">
-      Direct file uploads need <strong>IMAGEKIT_PRIVATE_KEY</strong> in <code>.env</code> and Render Environment. Text fields still save normally until it is added.
+      Direct file uploads need <strong>IMAGEKIT_PRIVATE_KEY</strong> in <strong>Render Dashboard → Environment</strong> (local <code>.env</code> is not uploaded to Render). Text fields still save normally.
     </div>
     {% endif %}
     {% if notice %}
@@ -39,54 +37,38 @@
     </div>
     {% endif %}
 
-    <!-- 5 Tabs -->
     <nav class="flex flex-wrap gap-2">
-      <a
-        href="/admin/portfolio?tab=projects"
-        class="rounded-full px-4 py-2 text-[13px] font-semibold {% if active_tab == 'projects' %}prism-btn-primary{% else %}prism-btn-soft{% endif %}"
-      >
+      <a href="/admin/portfolio?tab=projects" class="rounded-full px-4 py-2 text-[13px] font-semibold {% if active_tab == 'projects' %}prism-btn-primary{% else %}prism-btn-soft{% endif %}">
         Projects ({{ projects|length }})
       </a>
-      <a
-        href="/admin/portfolio?tab=media"
-        class="rounded-full px-4 py-2 text-[13px] font-semibold {% if active_tab == 'media' %}prism-btn-primary{% else %}prism-btn-soft{% endif %}"
-      >
+      <a href="/admin/portfolio?tab=media" class="rounded-full px-4 py-2 text-[13px] font-semibold {% if active_tab == 'media' %}prism-btn-primary{% else %}prism-btn-soft{% endif %}">
         Photos &amp; Clips ({{ media_items|length }})
       </a>
-      <a
-        href="/admin/portfolio?tab=posts"
-        class="rounded-full px-4 py-2 text-[13px] font-semibold {% if active_tab == 'posts' %}prism-btn-primary{% else %}prism-btn-soft{% endif %}"
-      >
+      <a href="/admin/portfolio?tab=posts" class="rounded-full px-4 py-2 text-[13px] font-semibold {% if active_tab == 'posts' %}prism-btn-primary{% else %}prism-btn-soft{% endif %}">
         Journal ({{ posts|length }})
       </a>
-      <a
-        href="/admin/portfolio?tab=milestones"
-        class="rounded-full px-4 py-2 text-[13px] font-semibold {% if active_tab == 'milestones' %}prism-btn-primary{% else %}prism-btn-soft{% endif %}"
-      >
+      <a href="/admin/portfolio?tab=milestones" class="rounded-full px-4 py-2 text-[13px] font-semibold {% if active_tab == 'milestones' %}prism-btn-primary{% else %}prism-btn-soft{% endif %}">
         Journey ({{ milestones|length }})
       </a>
-      <a
-        href="/admin/portfolio?tab=settings"
-        class="rounded-full px-4 py-2 text-[13px] font-semibold {% if active_tab == 'settings' %}prism-btn-primary{% else %}prism-btn-soft{% endif %}"
-      >
+      <a href="/admin/portfolio?tab=settings" class="rounded-full px-4 py-2 text-[13px] font-semibold {% if active_tab == 'settings' %}prism-btn-primary{% else %}prism-btn-soft{% endif %}">
         Site Copy
       </a>
     </nav>
 
-    <!-- TAB 1: PROJECTS (Full Overview, Links & Exploded Layers — blank fields stay hidden publicly) -->
+    <!-- TAB 1: PROJECTS (Dynamic 0..20 Layer Cards) -->
     {% if active_tab == 'projects' %}
     <section class="prism-panel rounded-[26px] p-5 sm:p-7">
       <h2 class="font-display text-xl font-bold text-[var(--ink)]">
         {% if editing %}Edit Project{% else %}Add Project{% endif %}
       </h2>
       <p class="mt-1 text-[13px] text-[var(--ink-muted)]">
-        Any optional link, layer card, or overview left empty stays completely hidden on your public portfolio.
+        Add as many layer cards as you want (2, 3, 5, 10, up to 20). Any optional link, layer, or overview left empty stays hidden publicly.
       </p>
 
-      <form method="post" action="/admin/portfolio/projects/save" enctype="multipart/form-data" class="mt-6 space-y-6">
+      <form id="project-cms-form" method="post" action="/admin/portfolio/projects/save" enctype="multipart/form-data" class="mt-6 space-y-6">
         <input type="hidden" name="project_id" value="{{ editing.id if editing else '' }}" />
+        <input type="hidden" name="layers_json" id="layers-json-input" value="[]" />
 
-        <!-- Core Info -->
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Title *</label>
@@ -118,16 +100,8 @@
           </div>
 
           <div class="sm:col-span-2">
-            <label class="mb-1.5 block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
-              Cover Photo (PC Folder / Mobile Gallery)
-            </label>
-            <input
-              type="file"
-              name="cover_file"
-              accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
-              data-preview-target="project-cover-preview"
-              class="w-full cursor-pointer rounded-xl border border-dashed border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-3 text-[13.5px] text-[var(--ink)] file:mr-4 file:cursor-pointer file:rounded-lg file:border-0 file:bg-[var(--accent)] file:px-4 file:py-1.5 file:text-[12.5px] file:font-semibold file:text-slate-950"
-            />
+            <label class="mb-1.5 block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Cover Photo (PC Folder / Mobile Gallery)</label>
+            <input type="file" name="cover_file" accept="image/jpeg,image/png,image/webp,image/avif,image/gif" data-preview-target="project-cover-preview" class="w-full cursor-pointer rounded-xl border border-dashed border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-3 text-[13.5px] text-[var(--ink)] file:mr-4 file:cursor-pointer file:rounded-lg file:border-0 file:bg-[var(--accent)] file:px-4 file:py-1.5 file:text-[12.5px] file:font-semibold file:text-slate-950" />
             <div id="project-cover-preview" class="mt-2.5 flex flex-wrap gap-2"></div>
             {% if editing and editing.cover_url %}
             <div class="mt-2.5 flex flex-wrap items-center gap-4">
@@ -156,22 +130,18 @@
               <label class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Live Site URL</label>
               <input name="live_url" placeholder="https://..." value="{{ editing.live_url or '' if editing else '' }}" class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
             </div>
-
             <div>
               <label class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">GitHub Repo URL</label>
               <input name="github_url" placeholder="https://github.com/..." value="{{ editing.github_url or '' if editing else '' }}" class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
             </div>
-
             <div>
               <label class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">LinkedIn Post URL</label>
               <input name="linkedin_url" placeholder="https://www.linkedin.com/posts/..." value="{{ editing.linkedin_url or '' if editing else '' }}" class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
             </div>
-
             <div>
               <label class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Other Social Post Label</label>
               <input name="social_label" placeholder="e.g., X Thread or Demo Video" value="{{ editing.social_label or '' if editing else '' }}" class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
             </div>
-
             <div class="sm:col-span-2">
               <label class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Other Social Post URL</label>
               <input name="social_url" placeholder="https://..." value="{{ editing.social_url or '' if editing else '' }}" class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
@@ -179,44 +149,29 @@
           </div>
         </div>
 
-        <!-- Optional Exploded View Cards -->
+        <!-- Dynamic Unlimited Layer Cards Builder (0..20) -->
         <div class="border-t border-[var(--hairline)] pt-5">
-          <h3 class="font-display text-base font-bold text-[var(--ink)]">
-            Exploded View Layers (Optional — leave empty to show a single frame)
-          </h3>
-          <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <label class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Layer 1 Label</label>
-              <input name="layer_1_stage" placeholder="e.g., Foundation" value="{{ editing.layer_1_stage or '' if editing else '' }}" class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
+              <h3 class="font-display text-base font-bold text-[var(--ink)]">
+                Layer Cards (<span id="layers-count">0</span> / 20)
+              </h3>
+              <p class="mt-0.5 text-[12.5px] text-[var(--ink-muted)]">
+                Add 2, 3, 5, 10, or more layers — they reveal one by one as visitors scroll and spin on hover.
+              </p>
             </div>
-            <div>
-              <label class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Layer 1 Heading</label>
-              <input name="layer_1_title" placeholder="e.g., Accounts, Maps &amp; Live Listings" value="{{ editing.layer_1_title or '' if editing else '' }}" class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
-            </div>
-            <div class="sm:col-span-2">
-              <label class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Layer 1 Description</label>
-              <textarea name="layer_1_detail" rows="2" placeholder="One crisp sentence for the base layer" class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]">{{ editing.layer_1_detail or '' if editing else '' }}</textarea>
-            </div>
-
-            <div>
-              <label class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Layer 2 Label</label>
-              <input name="layer_2_stage" placeholder="e.g., Core Experience" value="{{ editing.layer_2_stage or '' if editing else '' }}" class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
-            </div>
-            <div>
-              <label class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Layer 2 Heading</label>
-              <input name="layer_2_title" placeholder="e.g., Bookings &amp; Instant Payments" value="{{ editing.layer_2_title or '' if editing else '' }}" class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
-            </div>
-            <div class="sm:col-span-2">
-              <label class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Layer 2 Description</label>
-              <textarea name="layer_2_detail" rows="2" placeholder="One crisp sentence for the middle layer" class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]">{{ editing.layer_2_detail or '' if editing else '' }}</textarea>
-            </div>
+            <button type="button" id="add-layer-btn" class="prism-btn-soft rounded-xl px-4 py-2 text-[13px] font-semibold">
+              + Add Layer
+            </button>
           </div>
+
+          <div id="layers-builder" class="mt-4 space-y-3"></div>
         </div>
 
         <!-- Optional Full Detailed Overview -->
         <div class="border-t border-[var(--hairline)] pt-5">
           <label class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
-            Full Detailed Overview (Optional — powers /projects/&lt;slug&gt; &amp; Read Overview button)
+            Full Detailed Overview (Optional — powers /projects/&lt;slug&gt;)
           </label>
           <textarea name="case_study_md" rows="8" placeholder="Write the full project story, problem solved, decisions, LinkedIn highlights, or outcomes in Markdown..." class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 font-mono text-[13.5px] text-[var(--ink)]">{{ editing.case_study_md if editing else '' }}</textarea>
         </div>
@@ -250,6 +205,8 @@
       </form>
     </section>
 
+    <script type="application/json" id="initial-layers-data">{{ editing_layers | tojson }}</script>
+
     <section class="space-y-3">
       {% for item in projects %}
       <article class="prism-panel flex flex-wrap items-center justify-between gap-4 rounded-2xl p-5">
@@ -259,7 +216,7 @@
           {% endif %}
           <div class="min-w-0">
             <p class="font-mono text-[11px] uppercase tracking-wider text-[var(--accent)]">
-              {{ item.roman }} · {{ item.status }}{% if item.is_flagship %} · Home{% endif %}{% if not item.is_published %} · Draft{% endif %}{% if item.github_url %} · GitHub{% endif %}{% if item.linkedin_url %} · LinkedIn{% endif %}{% if item.case_study_md %} · Overview{% endif %}{% if item.synced_memory_id %} · RAG Synced{% endif %}
+              {{ item.roman }} · {{ item.status }} · {{ item.layers|length }} Layers{% if item.is_flagship %} · Home{% endif %}{% if not item.is_published %} · Draft{% endif %}{% if item.github_url %} · GitHub{% endif %}{% if item.linkedin_url %} · LinkedIn{% endif %}{% if item.synced_memory_id %} · RAG Synced{% endif %}
             </p>
             <h3 class="font-display truncate text-lg font-bold text-[var(--ink)]">{{ item.title }}</h3>
             <p class="truncate text-[13px] text-[var(--ink-muted)]">{{ item.role }} — {{ item.stack }}</p>
@@ -281,7 +238,7 @@
     </section>
     {% endif %}
 
-    <!-- TAB 2: PHOTOS & CLIPS (Blank titles stay blank — zero filenames exposed) -->
+    <!-- TAB 2: PHOTOS & CLIPS -->
     {% if active_tab == 'media' %}
     <section class="prism-panel rounded-[26px] p-5 sm:p-7">
       <h2 class="font-display text-xl font-bold text-[var(--ink)]">
@@ -298,14 +255,7 @@
           <label class="mb-1.5 block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
             {% if editing %}Replace File (optional){% else %}Pick Photo(s) or Video(s) *{% endif %}
           </label>
-          <input
-            type="file"
-            name="media_files"
-            accept="image/jpeg,image/png,image/webp,image/avif,image/gif,video/mp4,video/webm"
-            data-preview-target="media-files-preview"
-            {% if not editing %}multiple required{% endif %}
-            class="w-full cursor-pointer rounded-xl border border-dashed border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-4 text-[13.5px] text-[var(--ink)] file:mr-4 file:cursor-pointer file:rounded-lg file:border-0 file:bg-[var(--accent)] file:px-4 file:py-2 file:text-[12.5px] file:font-semibold file:text-slate-950"
-          />
+          <input type="file" name="media_files" accept="image/jpeg,image/png,image/webp,image/avif,image/gif,video/mp4,video/webm" data-preview-target="media-files-preview" {% if not editing %}multiple required{% endif %} class="w-full cursor-pointer rounded-xl border border-dashed border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-4 text-[13.5px] text-[var(--ink)] file:mr-4 file:cursor-pointer file:rounded-lg file:border-0 file:bg-[var(--accent)] file:px-4 file:py-2 file:text-[12.5px] file:font-semibold file:text-slate-950" />
           <div id="media-files-preview" class="mt-3 flex flex-wrap gap-2.5"></div>
           {% if editing and not editing.is_video %}
           <img src="{{ editing.image_url }}" alt="Selected photo" class="mt-2.5 h-20 w-auto rounded-lg border border-[var(--hairline)] object-cover" />
@@ -407,14 +357,8 @@
         </div>
 
         <div>
-          <label class="mb-1.5 block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Cover Photo (optional · PC Folder / Mobile Gallery)</label>
-          <input
-            type="file"
-            name="cover_file"
-            accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
-            data-preview-target="post-cover-preview"
-            class="w-full cursor-pointer rounded-xl border border-dashed border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-3 text-[13.5px] text-[var(--ink)] file:mr-4 file:cursor-pointer file:rounded-lg file:border-0 file:bg-[var(--accent)] file:px-4 file:py-1.5 file:text-[12.5px] file:font-semibold file:text-slate-950"
-          />
+          <label class="mb-1.5 block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Cover Photo (optional)</label>
+          <input type="file" name="cover_file" accept="image/jpeg,image/png,image/webp,image/avif,image/gif" data-preview-target="post-cover-preview" class="w-full cursor-pointer rounded-xl border border-dashed border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-3 text-[13.5px] text-[var(--ink)] file:mr-4 file:cursor-pointer file:rounded-lg file:border-0 file:bg-[var(--accent)] file:px-4 file:py-1.5 file:text-[12.5px] file:font-semibold file:text-slate-950" />
           <div id="post-cover-preview" class="mt-2.5 flex flex-wrap gap-2"></div>
           {% if editing and editing.cover_url %}
           <div class="mt-2.5 flex flex-wrap items-center gap-4">
@@ -560,72 +504,55 @@
     </section>
     {% endif %}
 
-    <!-- TAB 5: SITE COPY (Edit Hero, Headings, Location, Footer & Harvish Link) -->
+    <!-- TAB 5: SITE COPY -->
     {% if active_tab == 'settings' %}
     <section class="prism-panel rounded-[26px] p-5 sm:p-7">
-      <h2 class="font-display text-xl font-bold text-[var(--ink)]">
-        Site Copy &amp; Labels
-      </h2>
-      <p class="mt-1 text-[13px] text-[var(--ink-muted)]">
-        Update your homepage headings, city label, scroll cue, and footer text straight from here without editing code.
-      </p>
-
+      <h2 class="font-display text-xl font-bold text-[var(--ink)]">Site Copy &amp; Labels</h2>
       <form method="post" action="/admin/portfolio/settings/save" class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
           <label class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Hero First Name *</label>
           <input name="hero_first_name" required value="{{ site_settings.hero_first_name }}" class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
         </div>
-
         <div>
           <label class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Hero Last Name (italic accent)</label>
           <input name="hero_last_name" value="{{ site_settings.hero_last_name }}" class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
         </div>
-
         <div>
           <label class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Hero Location Label</label>
           <input name="hero_location" value="{{ site_settings.hero_location }}" class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
         </div>
-
         <div>
           <label class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Hero Scroll Cue *</label>
           <input name="hero_cta_label" required value="{{ site_settings.hero_cta_label }}" class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
         </div>
-
         <div>
           <label class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Work Section Eyebrow *</label>
           <input name="work_eyebrow" required value="{{ site_settings.work_eyebrow }}" class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
         </div>
-
         <div>
           <label class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Archive Section Eyebrow *</label>
           <input name="archive_eyebrow" required value="{{ site_settings.archive_eyebrow }}" class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
         </div>
-
         <div class="sm:col-span-2">
           <label class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Work Section Heading *</label>
           <input name="work_heading" required value="{{ site_settings.work_heading }}" class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
         </div>
-
         <div class="sm:col-span-2">
           <label class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Archive Section Heading *</label>
           <input name="archive_heading" required value="{{ site_settings.archive_heading }}" class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
         </div>
-
         <div class="sm:col-span-2">
           <label class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Archive Subtitle</label>
           <textarea name="archive_subtitle" rows="2" class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]">{{ site_settings.archive_subtitle }}</textarea>
         </div>
-
         <div>
           <label class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Footer Text *</label>
           <input name="footer_text" required value="{{ site_settings.footer_text }}" class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
         </div>
-
         <div>
           <label class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Harvish Assistant URL *</label>
           <input name="harvish_url" required value="{{ site_settings.harvish_url }}" class="w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface-lo)] px-4 py-2.5 text-[14px] text-[var(--ink)]" />
         </div>
-
         <div class="flex gap-3 sm:col-span-2">
           <button type="submit" class="prism-btn-primary rounded-xl px-6 py-2.5 text-[13.5px] font-semibold">
             Save Site Copy
@@ -638,6 +565,7 @@
 </div>
 
 <script>
+  // Instant image preview for file pickers.
   document.querySelectorAll("input[data-preview-target]").forEach((input) => {
     input.addEventListener("change", () => {
       const box = document.getElementById(input.dataset.previewTarget);
@@ -663,5 +591,157 @@
       });
     });
   });
+
+  // Dynamic unlimited layer cards builder (safe DOM creation, 0..20 layers).
+  const builderEl = document.getElementById("layers-builder");
+  const addBtn = document.getElementById("add-layer-btn");
+  const hiddenInput = document.getElementById("layers-json-input");
+  const countEl = document.getElementById("layers-count");
+  const initialDataEl = document.getElementById("initial-layers-data");
+  const projectForm = document.getElementById("project-cms-form");
+
+  if (builderEl && addBtn && hiddenInput && countEl && projectForm) {
+    let rows = [];
+    try {
+      const parsed = JSON.parse(initialDataEl ? initialDataEl.textContent : "[]");
+      if (Array.isArray(parsed)) rows = parsed.map((r) => ({
+        stage: String(r.stage || ""),
+        title: String(r.title || ""),
+        detail: String(r.detail || ""),
+      }));
+    } catch {
+      rows = [];
+    }
+
+    const syncHidden = () => {
+      hiddenInput.value = JSON.stringify(rows);
+      countEl.textContent = String(rows.length);
+      addBtn.disabled = rows.length >= 20;
+    };
+
+    const makeBtn = (label, onClick, isDanger = false) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = label;
+      b.className =
+        "prism-btn-soft rounded-lg px-2.5 py-1 text-[11.5px] font-semibold" +
+        (isDanger ? " text-[var(--danger)]" : "");
+      b.addEventListener("click", onClick);
+      return b;
+    };
+
+    const renderRows = () => {
+      builderEl.innerHTML = "";
+      if (rows.length === 0) {
+        const empty = document.createElement("p");
+        empty.className = "text-[13px] text-[var(--ink-muted)]";
+        empty.textContent = "No layers added yet — click '+ Add Layer' to build a multi-layer reveal.";
+        builderEl.appendChild(empty);
+        syncHidden();
+        return;
+      }
+
+      rows.forEach((row, idx) => {
+        const card = document.createElement("div");
+        card.className = "rounded-2xl border border-[var(--hairline)] bg-[var(--surface-lo)] p-4 space-y-3";
+
+        const top = document.createElement("div");
+        top.className = "flex flex-wrap items-center justify-between gap-2";
+
+        const badge = document.createElement("span");
+        badge.className = "font-mono text-[11px] uppercase tracking-wider text-[var(--accent)]";
+        badge.textContent = `Layer ${idx + 1}`;
+        top.appendChild(badge);
+
+        const actions = document.createElement("div");
+        actions.className = "flex items-center gap-1.5";
+        if (idx > 0) {
+          actions.appendChild(
+            makeBtn("↑", () => {
+              const tmp = rows[idx - 1];
+              rows[idx - 1] = rows[idx];
+              rows[idx] = tmp;
+              renderRows();
+            })
+          );
+        }
+        if (idx < rows.length - 1) {
+          actions.appendChild(
+            makeBtn("↓", () => {
+              const tmp = rows[idx + 1];
+              rows[idx + 1] = rows[idx];
+              rows[idx] = tmp;
+              renderRows();
+            })
+          );
+        }
+        actions.appendChild(
+          makeBtn(
+            "Remove",
+            () => {
+              rows.splice(idx, 1);
+              renderRows();
+            },
+            true
+          )
+        );
+        top.appendChild(actions);
+        card.appendChild(top);
+
+        const grid = document.createElement("div");
+        grid.className = "grid grid-cols-1 gap-3 sm:grid-cols-2";
+
+        const stageInput = document.createElement("input");
+        stageInput.type = "text";
+        stageInput.placeholder = "Label (e.g., Foundation, Security, Scale)";
+        stageInput.value = row.stage;
+        stageInput.className = "w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface-hi)] px-3.5 py-2 text-[13.5px] text-[var(--ink)]";
+        stageInput.addEventListener("input", () => {
+          rows[idx].stage = stageInput.value;
+          syncHidden();
+        });
+
+        const titleInput = document.createElement("input");
+        titleInput.type = "text";
+        titleInput.placeholder = "Layer heading *";
+        titleInput.value = row.title;
+        titleInput.className = "w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface-hi)] px-3.5 py-2 text-[13.5px] text-[var(--ink)]";
+        titleInput.addEventListener("input", () => {
+          rows[idx].title = titleInput.value;
+          syncHidden();
+        });
+
+        const detailInput = document.createElement("textarea");
+        detailInput.rows = 2;
+        detailInput.placeholder = "Short description for this layer *";
+        detailInput.value = row.detail;
+        detailInput.className = "w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface-hi)] px-3.5 py-2 text-[13.5px] text-[var(--ink)] sm:col-span-2";
+        detailInput.addEventListener("input", () => {
+          rows[idx].detail = detailInput.value;
+          syncHidden();
+        });
+
+        grid.appendChild(stageInput);
+        grid.appendChild(titleInput);
+        grid.appendChild(detailInput);
+        card.appendChild(grid);
+        builderEl.appendChild(card);
+      });
+
+      syncHidden();
+    };
+
+    addBtn.addEventListener("click", () => {
+      if (rows.length >= 20) return;
+      rows.push({ stage: `Layer ${rows.length + 1}`, title: "", detail: "" });
+      renderRows();
+    });
+
+    projectForm.addEventListener("submit", () => {
+      syncHidden();
+    });
+
+    renderRows();
+  }
 </script>
 {% endblock %}

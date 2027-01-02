@@ -23,6 +23,12 @@ def validate_safe_url(value: str | None) -> str | None:
     raise ValueError("URL must start with https://, http://, or a single '/'.")
 
 
+class ProjectLayerItem(BaseModel):
+    stage: str = Field(default="Layer", max_length=60)
+    title: str = Field(..., min_length=1, max_length=120)
+    detail: str = Field(..., min_length=1, max_length=1000)
+
+
 class ProjectPayload(BaseModel):
     roman: str = Field(default="I", min_length=1, max_length=12)
     slug: str | None = Field(default=None, max_length=120)
@@ -39,6 +45,9 @@ class ProjectPayload(BaseModel):
     social_label: str | None = Field(default=None, max_length=60)
     summary: str = Field(..., min_length=1, max_length=1200)
     case_study_md: str = Field(default="", max_length=40000)
+    # Supports 0 to 20 ordered layer cards per project.
+    layers: list[ProjectLayerItem] = Field(default_factory=list, max_length=20)
+    # Legacy layer fields retained so existing clients stay compatible.
     layer_1_stage: str | None = Field(default=None, max_length=60)
     layer_1_title: str | None = Field(default=None, max_length=120)
     layer_1_detail: str | None = Field(default=None, max_length=1000)
@@ -82,6 +91,7 @@ class ProjectResponse(BaseModel):
     social_label: str | None
     summary: str
     case_study_md: str
+    layers: list[ProjectLayerItem] = Field(default_factory=list)
     layer_1_stage: str | None
     layer_1_title: str | None
     layer_1_detail: str | None
@@ -99,7 +109,6 @@ class MediaMetaPayload(BaseModel):
     imagekit_file_id: str = Field(..., min_length=4, max_length=120)
     folder: str = Field(default="campus", max_length=40)
     image_url: str = Field(..., min_length=1, max_length=600)
-    # Blank by default so public galleries never show raw filenames.
     title: str = Field(default="", max_length=160)
     caption: str = Field(default="", max_length=2000)
     location_name: str | None = Field(default=None, max_length=140)

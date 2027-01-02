@@ -1,3 +1,4 @@
+import json
 import math
 import re
 import uuid
@@ -32,7 +33,7 @@ DEFAULT_SITE_SETTINGS: dict[str, str] = {
     "hero_location": "Patna · Bihar",
     "hero_cta_label": "Scroll to explore",
     "work_eyebrow": "Selected Work",
-    "work_heading": "Hover or scroll through any build to unlayer it.",
+    "work_heading": "Scroll or hover through any build to explore every layer.",
     "archive_eyebrow": "Archive",
     "archive_heading": "Every chapter, organized in quiet space.",
     "archive_subtitle": (
@@ -136,6 +137,37 @@ def get_project_by_id(db: Session, project_id: uuid.UUID) -> PortfolioProject:
     return project
 
 
+def _resolve_layers(payload: ProjectPayload) -> list[dict[str, str]]:
+    if payload.layers:
+        return [
+            {
+                "stage": item.stage.strip() or f"Layer {idx + 1}",
+                "title": item.title.strip(),
+                "detail": item.detail.strip(),
+            }
+            for idx, item in enumerate(payload.layers)
+        ]
+
+    legacy: list[dict[str, str]] = []
+    if payload.layer_1_title and payload.layer_1_detail:
+        legacy.append(
+            {
+                "stage": _opt_clean(payload.layer_1_stage) or "Foundation",
+                "title": payload.layer_1_title.strip(),
+                "detail": payload.layer_1_detail.strip(),
+            }
+        )
+    if payload.layer_2_title and payload.layer_2_detail:
+        legacy.append(
+            {
+                "stage": _opt_clean(payload.layer_2_stage) or "Core Experience",
+                "title": payload.layer_2_title.strip(),
+                "detail": payload.layer_2_detail.strip(),
+            }
+        )
+    return legacy
+
+
 def save_project(
     db: Session, payload: ProjectPayload, project_id: uuid.UUID | None = None
 ) -> PortfolioProject:
@@ -146,6 +178,8 @@ def save_project(
     else:
         project = PortfolioProject(slug=_ensure_unique_slug(db, PortfolioProject, base_slug))
         db.add(project)
+
+    resolved_layers = _resolve_layers(payload)
 
     project.roman = payload.roman.strip()
     project.title = payload.title.strip()
@@ -161,12 +195,27 @@ def save_project(
     project.social_label = _opt_clean(payload.social_label)
     project.summary = payload.summary.strip()
     project.case_study_md = payload.case_study_md.strip()
-    project.layer_1_stage = _opt_clean(payload.layer_1_stage)
-    project.layer_1_title = _opt_clean(payload.layer_1_title)
-    project.layer_1_detail = _opt_clean(payload.layer_1_detail)
-    project.layer_2_stage = _opt_clean(payload.layer_2_stage)
-    project.layer_2_title = _opt_clean(payload.layer_2_title)
-    project.layer_2_detail = _opt_clean(payload.layer_2_detail)
+    project.layers_json = json.dumps(resolved_layers, ensure_ascii=False)
+
+    # Mirror first two layers into legacy columns (or clear them when empty).
+    if len(resolved_layers) >= 1:
+        project.layer_1_stage = resolved_layers[0]["stage"]
+        project.layer_1_title = resolved_layers[0]["title"]
+        project.layer_1_detail = resolved_layers[0]["detail"]
+    else:
+        project.layer_1_stage = None
+        project.layer_1_title = None
+        project.layer_1_detail = None
+
+    if len(resolved_layers) >= 2:
+        project.layer_2_stage = resolved_layers[1]["stage"]
+        project.layer_2_title = resolved_layers[1]["title"]
+        project.layer_2_detail = resolved_layers[1]["detail"]
+    else:
+        project.layer_2_stage = None
+        project.layer_2_title = None
+        project.layer_2_detail = None
+
     project.sort_order = payload.sort_order
     project.is_published = payload.is_published
 
@@ -200,12 +249,8 @@ def sync_project_to_rag(
     if project.social_url:
         label = project.social_label or "Social post"
         parts.append(f"{label}: {project.social_url}")
-    if project.layer_1_title and project.layer_1_detail:
-        stage1 = project.layer_1_stage or "Foundation"
-        parts.append(f"{stage1} — {project.layer_1_title}: {project.layer_1_detail}")
-    if project.layer_2_title and project.layer_2_detail:
-        stage2 = project.layer_2_stage or "Core Experience"
-        parts.append(f"{stage2} — {project.layer_2_title}: {project.layer_2_detail}")
+    for layer in project.layers:
+        parts.append(f"{layer['stage']} — {layer['title']}: {layer['detail']}")
     if project.case_study_md:
         parts.append(project.case_study_md[:2400])
 

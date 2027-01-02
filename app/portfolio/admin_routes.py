@@ -1,3 +1,4 @@
+import json
 import uuid
 from pathlib import Path
 from urllib.parse import quote_plus
@@ -24,6 +25,7 @@ from app.portfolio.schemas import (
     MediaMetaPayload,
     MilestonePayload,
     PostPayload,
+    ProjectLayerItem,
     ProjectPayload,
     SiteSettingsPayload,
 )
@@ -69,10 +71,50 @@ def _require_storage(storage: MediaStorage | None) -> MediaStorage:
     if storage is None:
         raise AppError(
             "MEDIA_NOT_CONFIGURED",
-            "Add IMAGEKIT_PRIVATE_KEY to .env / Render Environment to upload files.",
+            "Add IMAGEKIT_PRIVATE_KEY to Render Environment (and restart local uvicorn).",
             status_code=503,
         )
     return storage
+
+
+def _parse_layers_json(raw_json: str) -> list[ProjectLayerItem]:
+    cleaned = (raw_json or "").strip()
+    if not cleaned:
+        return []
+    try:
+        data = json.loads(cleaned)
+    except ValueError:
+        raise AppError(
+            "INVALID_LAYERS",
+            "Could not parse layer cards. Please refresh and try again.",
+            status_code=400,
+        ) from None
+    if not isinstance(data, list):
+        raise AppError("INVALID_LAYERS", "Layers must be a list.", status_code=400)
+
+    items: list[ProjectLayerItem] = []
+    for idx, entry in enumerate(data):
+        if not isinstance(entry, dict):
+            continue
+        stage = str(entry.get("stage") or "").strip()
+        title = str(entry.get("title") or "").strip()
+        detail = str(entry.get("detail") or "").strip()
+        if not title and not detail:
+            continue
+        if not title or not detail:
+            raise AppError(
+                "INVALID_LAYERS",
+                f"Layer {idx + 1} needs both a heading and a description.",
+                status_code=400,
+            )
+        items.append(
+            ProjectLayerItem(
+                stage=stage or f"Layer {idx + 1}",
+                title=title,
+                detail=detail,
+            )
+        )
+    return items[:20]
 
 
 def _redirect(tab: str, notice: str | None = None, error: str | None = None) -> RedirectResponse:
@@ -130,12 +172,17 @@ def portfolio_admin_page(
         }[active_tab]
         editing = next((entry for entry in pool if entry.id == edit_uuid), None)
 
+    editing_layers: list[dict[str, str]] = (
+        editing.layers if (active_tab == "projects" and editing is not None) else []
+    )
+
     return templates.TemplateResponse(
         request=request,
         name="admin_portfolio.html",
         context={
             "active_tab": active_tab,
             "editing": editing,
+            "editing_layers": editing_layers,
             "notice": notice,
             "error": error,
             "upload_ready": storage is not None,
@@ -166,12 +213,7 @@ def admin_save_project(
     social_url: str = Form(default=""),
     summary: str = Form(default=""),
     case_study_md: str = Form(default=""),
-    layer_1_stage: str = Form(default=""),
-    layer_1_title: str = Form(default=""),
-    layer_1_detail: str = Form(default=""),
-    layer_2_stage: str = Form(default=""),
-    layer_2_title: str = Form(default=""),
-    layer_2_detail: str = Form(default=""),
+    layers_json: str = Form(default="[]"),
     sort_order: str = Form(default="0"),
     is_published: str | None = Form(default=None),
     _auth: AuthContext = Depends(require_owner),
@@ -194,6 +236,8 @@ def admin_save_project(
             )
             cover_url = uploaded.url
 
+        parsed_layers = _parse_layers_json(layers_json)
+
         payload = ProjectPayload(
             roman=roman,
             slug=existing.slug if existing else None,
@@ -210,12 +254,7 @@ def admin_save_project(
             social_url=_opt_str(social_url),
             summary=summary,
             case_study_md=case_study_md,
-            layer_1_stage=_opt_str(layer_1_stage),
-            layer_1_title=_opt_str(layer_1_title),
-            layer_1_detail=_opt_str(layer_1_detail),
-            layer_2_stage=_opt_str(layer_2_stage),
-            layer_2_title=_opt_str(layer_2_title),
-            layer_2_detail=_opt_str(layer_2_detail),
+            layers=parsed_layers,
             sort_order=_int(sort_order, 0),
             is_published=_bool(is_published),
         )
@@ -297,7 +336,6 @@ def admin_save_media(
                 width = uploaded.width
                 height = uploaded.height
 
-            # Never substitute filenames when title is blank.
             payload = MediaMetaPayload(
                 imagekit_file_id=file_id,
                 folder=clean_folder,
@@ -337,7 +375,6 @@ def admin_save_media(
                 folder=clean_folder,
                 is_video=is_video,
             )
-            # Keep title blank unless the owner explicitly entered one.
             if base_title:
                 item_title = base_title if len(selected) == 1 else f"{base_title} {idx + 1}"
             else:
